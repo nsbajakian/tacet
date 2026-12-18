@@ -47,14 +47,14 @@ Every system has one cell per commodity:
 ```python
 @dataclass(slots=True)
 class Cell:
-    stock: float          # tonnes on the market
-    target: float         # equilibrium stock T
-    prod: float           # base production per day
-    cons: float           # base consumption per day
-    prod_mul: float = 1.0 # event multipliers (product of active effects)
+    stock: float  # tonnes on the market
+    target: float  # equilibrium stock T
+    prod: float  # base production per day
+    cons: float  # base consumption per day
+    prod_mul: float = 1.0  # event multipliers (product of active effects)
     cons_mul: float = 1.0
-    unmet: float = 0.0    # consumption that couldn't be satisfied today
-    history: deque[float] # last 8 days of mid price
+    unmet: float = 0.0  # consumption that couldn't be satisfied today
+    history: deque[float]  # last 8 days of mid price
 ```
 
 **Role of each system for a commodity:**

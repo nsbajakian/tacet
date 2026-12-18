@@ -75,11 +75,11 @@ cross corners, and are degenerate (zero length).
 class Mesh:
     name: str
     verts: tuple[Vec3, ...]
-    faces: tuple[tuple[int, ...], ...]        # vertex loops; (v1−v0)×(v2−v0) points outward
+    faces: tuple[tuple[int, ...], ...]  # vertex loops; (v1−v0)×(v2−v0) points outward
     # derived at construction:
-    normals: tuple[Vec3, ...]                  # outward unit normals
+    normals: tuple[Vec3, ...]  # outward unit normals
     edges: tuple[tuple[int, int, int, int], ...]  # (v0, v1, face_a, face_b)
-    radius: float                              # bounding sphere about the origin
+    radius: float  # bounding sphere about the origin
 ```
 
 The constructor validates the mesh, and the tests run the same checks:
@@ -108,11 +108,20 @@ All shapes are original designs, kept small: 6–16 vertices and ≤ 40 edges ea
 Example: the `canister` mesh fixes the format.
 
 ```python
-CANISTER = Mesh.build("canister",
-    verts=[(-2,-2,-2),(2,-2,-2),(2,2,-2),(-2,2,-2),
-           (-2,-2, 2),(2,-2, 2),(2,2, 2),(-2,2, 2)],
-    faces=[(0,3,2,1), (4,5,6,7), (0,1,5,4),
-           (2,3,7,6), (1,2,6,5), (0,4,7,3)])
+CANISTER = Mesh.build(
+    "canister",
+    verts=[
+        (-2, -2, -2),
+        (2, -2, -2),
+        (2, 2, -2),
+        (-2, 2, -2),
+        (-2, -2, 2),
+        (2, -2, 2),
+        (2, 2, 2),
+        (-2, 2, 2),
+    ],
+    faces=[(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (0, 4, 7, 3)],
+)
 ```
 
 The station slot is not part of the convex hull. It's an extra decal rectangle (4 lines)
@@ -126,16 +135,20 @@ create items once and reuse them:
 
 ```python
 class LinePool:
-    def __init__(self, canvas, size=320): ...   # create_line(0,0,0,0, state="hidden")
-    def begin(self) -> None: self.n = 0
+    def __init__(self, canvas, size=320): ...  # create_line(0,0,0,0, state="hidden")
+    def begin(self) -> None:
+        self.n = 0
+
     def line(self, x0, y0, x1, y1, color, width=1) -> None:
-        item = self.items[self.n]                 # grows by 64 if exhausted
+        item = self.items[self.n]  # grows by 64 if exhausted
         canvas.coords(item, x0, y0, x1, y1)
         if self.style[self.n] != (color, width):  # only call itemconfigure on change
             canvas.itemconfigure(item, fill=color, width=width)
-        if self.hidden[self.n]: canvas.itemconfigure(item, state="normal")
+        if self.hidden[self.n]:
+            canvas.itemconfigure(item, state="normal")
         self.n += 1
-    def end(self) -> None: ...                    # hide items n..last_n
+
+    def end(self) -> None: ...  # hide items n..last_n
 ```
 
 `OvalPool` (planet, sun, radar ring, markers) and `TextPool` (HUD readouts, screens) work

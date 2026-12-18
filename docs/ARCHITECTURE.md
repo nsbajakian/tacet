@@ -79,7 +79,10 @@ import `tkinter`, so they're testable headless.
 # render/math3d.py
 @dataclass(slots=True, frozen=True)
 class Vec3:
-    x: float; y: float; z: float
+    x: float
+    y: float
+    z: float
+
     def __add__(self, o: Vec3) -> Vec3: ...
     def __sub__(self, o: Vec3) -> Vec3: ...
     def __mul__(self, k: float) -> Vec3: ...
@@ -88,30 +91,37 @@ class Vec3:
     def length(self) -> float: ...
     def normalized(self) -> Vec3: ...
 
+
 @dataclass(slots=True)
-class Mat3:                    # rows are the body axes in world space
-    right: Vec3; up: Vec3; fwd: Vec3
+class Mat3:  # rows are the body axes in world space
+    right: Vec3
+    up: Vec3
+    fwd: Vec3
+
     @staticmethod
     def identity() -> Mat3: ...
-    def pitch(self, a: float) -> None: ...   # nose up for a > 0
-    def roll(self, a: float) -> None: ...    # clockwise (right wing down) for a > 0
-    def yaw(self, a: float) -> None: ...     # NPC/missile only
+    def pitch(self, a: float) -> None: ...  # nose up for a > 0
+    def roll(self, a: float) -> None: ...  # clockwise (right wing down) for a > 0
+    def yaw(self, a: float) -> None: ...  # NPC/missile only
     def orthonormalize(self) -> None: ...
-    def to_local(self, v: Vec3) -> Vec3: ... # (v·right, v·up, v·fwd)
-    def to_world(self, v: Vec3) -> Vec3: ... # right*v.x + up*v.y + fwd*v.z
+    def to_local(self, v: Vec3) -> Vec3: ...  # (v·right, v·up, v·fwd)
+    def to_world(self, v: Vec3) -> Vec3: ...  # right*v.x + up*v.y + fwd*v.z
+
 
 # sim/entity.py
-class Role(Enum): PLAYER, TRADER, PIRATE, POLICE, HUNTER, STATION, MISSILE, CANISTER
+class Role(Enum):
+    PLAYER, TRADER, PIRATE, POLICE, HUNTER, STATION, MISSILE, CANISTER
+
 
 @dataclass(slots=True)
 class Entity:
     id: int
-    cls: ShipClass              # static stats + mesh name
+    cls: ShipClass  # static stats + mesh name
     role: Role
     pos: Vec3
     ori: Mat3
-    speed: float                # along ori.fwd
-    pitch_rate: float = 0.0     # current, ramped
+    speed: float  # along ori.fwd
+    pitch_rate: float = 0.0  # current, ramped
     roll_rate: float = 0.0
     energy: float = 0.0
     shield_fore: float = 0.0
@@ -124,49 +134,56 @@ class Entity:
     bounty: int = 0
     alive: bool = True
 
+
 # sim/space.py
 @dataclass
 class Space:
     system: StarSystem
-    planet: Body               # center, radius
+    planet: Body  # center, radius
     sun: Body
     station: Entity
     entities: dict[int, Entity]
     player: Entity
     debris: list[Debris]
-    beams: list[Beam]           # short-lived laser lines for drawing
+    beams: list[Beam]  # short-lived laser lines for drawing
     time_skip: bool
     mass_locked: bool
-    def step(self, dt: float, controls: Controls, cmdr: Commander,
-             msgs: Messages) -> SpaceEvent | None: ...
+
+    def step(
+        self, dt: float, controls: Controls, cmdr: Commander, msgs: Messages
+    ) -> SpaceEvent | None: ...
+
     # SpaceEvent: Docked | PlayerDestroyed | HyperspaceArrived | None
+
 
 # world/player.py
 @dataclass
 class Commander:
     name: str
     credits: int
-    fuel: float                 # light years
-    cargo: dict[str, int]       # commodity id → tonnes
+    fuel: float  # light years
+    cargo: dict[str, int]  # commodity id → tonnes
     cargo_paid: dict[str, int]  # avg purchase price, for profit hints
     price_log: dict[int, PriceSnapshot]  # remembered prices per system (ECONOMY §9)
     equipment: set[str]
-    laser: str                 # "pulse" | "beam" | "lance"
+    laser: str  # "pulse" | "beam" | "lance"
     missiles: int
-    legal: int                  # points; 0 clean
+    legal: int  # points; 0 clean
     kills: int
-    system: int                 # galaxy index
+    system: int  # galaxy index
     day: int
     seed: int
+
 
 # screens/base.py
 class Screen(Protocol):
     def enter(self, app: App, **kw) -> None: ...
     def exit(self) -> None: ...
-    def on_action(self, a: Action) -> None: ...     # discrete presses
-    def update(self, dt: float) -> None: ...         # fixed-step, 1/30 s
-    def draw(self) -> None: ...                      # once per frame
-    paused_by_focus: bool                            # True if this screen pauses on focus loss
+    def on_action(self, a: Action) -> None: ...  # discrete presses
+    def update(self, dt: float) -> None: ...  # fixed-step, 1/30 s
+    def draw(self) -> None: ...  # once per frame
+
+    paused_by_focus: bool  # True if this screen pauses on focus loss
 ```
 
 ## 3. The App and the loop
@@ -178,22 +195,24 @@ class App:
     palette: Palette
     menu: MenuStrip
     canvas: tk.Canvas
-    pools: Pools                # LinePool, OvalPool, TextPool
+    pools: Pools  # LinePool, OvalPool, TextPool
     input: Input
     settings: Settings
-    balance: Balance            # passed into Space, EconomySim, spawner, AI, screens
+    balance: Balance  # passed into Space, EconomySim, spawner, AI, screens
     msgs: Messages
     cmdr: Commander | None
     galaxy: Galaxy | None
     space: Space | None
-    screens: ScreenManager      # stack: push/pop/replace
+    screens: ScreenManager  # stack: push/pop/replace
     paused: bool
+
 
 TICK = 1 / 30
 
+
 def _frame(self):
     now = time.perf_counter()
-    self._acc += min(now - self._last, 0.25)     # clamp after stalls
+    self._acc += min(now - self._last, 0.25)  # clamp after stalls
     self._last = now
     if not self.paused:
         for a in self.input.drain_presses():
@@ -204,10 +223,10 @@ def _frame(self):
     else:
         self._acc = 0.0
         for a in self.input.drain_presses():
-            self.screens.top.on_action(a)      # the pause card handles resume
+            self.screens.top.on_action(a)  # the pause card handles resume
     self.pools.begin()
     self.screens.top.draw()
-    self.pools.end()                             # hide unused pooled items
+    self.pools.end()  # hide unused pooled items
     delay = max(1, int((self._last + TICK - time.perf_counter()) * 1000))
     self.root.after(delay, self._frame)
 ```

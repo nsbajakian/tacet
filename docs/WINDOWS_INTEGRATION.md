@@ -36,6 +36,7 @@ from ctypes import wintypes
 
 DPI_AWARENESS_CONTEXT_SYSTEM_AWARE = ctypes.c_void_p(-2)
 
+
 def enable_dpi_awareness() -> bool:
     user32 = ctypes.windll.user32
     try:
@@ -47,7 +48,7 @@ def enable_dpi_awareness() -> bool:
         pass
     try:
         return ctypes.windll.shcore.SetProcessDpiAwareness(1) == 0  # PROCESS_SYSTEM_DPI_AWARE
-    except (AttributeError, OSError):
+    except AttributeError, OSError:
         return False
 ```
 
@@ -71,8 +72,10 @@ scaling (points → pixels) adjusts automatically once the process is DPI-aware.
 def _set_attr(hwnd: int, attr: int, value: int) -> bool:
     v = ctypes.c_int(value)
     hr = ctypes.windll.dwmapi.DwmSetWindowAttribute(
-        wintypes.HWND(hwnd), wintypes.DWORD(attr), ctypes.byref(v), ctypes.sizeof(v))
+        wintypes.HWND(hwnd), wintypes.DWORD(attr), ctypes.byref(v), ctypes.sizeof(v)
+    )
     return hr == 0  # S_OK
+
 
 def apply_dark_frame(hwnd: int, p: Palette) -> bool:
     ok = _set_attr(hwnd, 20, 1) or _set_attr(hwnd, 19, 1)
@@ -87,8 +90,9 @@ Repaint the frame after setting attributes:
 
 ```python
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_FRAMECHANGED = 0x1, 0x2, 0x4, 0x20
-user32.SetWindowPos(hwnd, None, 0, 0, 0, 0,
-                    SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED)
+user32.SetWindowPos(
+    hwnd, None, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED
+)
 ```
 
 On Windows 10, attributes 33–36 fail with `E_INVALIDARG`. That's expected and ignored:
@@ -110,7 +114,7 @@ def enable_dark_menus() -> bool:
         ux[135](2)
         ux[136]()
         return True
-    except (OSError, AttributeError):
+    except OSError, AttributeError:
         return False
 ```
 
@@ -125,11 +129,17 @@ width that depend on the Windows version and DPI, so measure them instead of har
 
 ```python
 class RECT(ctypes.Structure):
-    _fields_ = [("l", wintypes.LONG), ("t", wintypes.LONG),
-                ("r", wintypes.LONG), ("b", wintypes.LONG)]
+    _fields_ = [
+        ("l", wintypes.LONG),
+        ("t", wintypes.LONG),
+        ("r", wintypes.LONG),
+        ("b", wintypes.LONG),
+    ]
+
 
 def fit_outer_size(root, hwnd, max_w: int, max_h: int) -> tuple[int, int]:
-    wr = RECT(); user32.GetWindowRect(hwnd, ctypes.byref(wr))
+    wr = RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(wr))
     cw, ch = root.winfo_width(), root.winfo_height()
     extra_w = (wr.r - wr.l) - cw
     extra_h = (wr.b - wr.t) - ch
