@@ -203,5 +203,5 @@ my = cy − l.z · k                          # ahead = up on the radar
 - The station gets an `S` glyph instead of a square.
 
 **Compass** (circle of radius 10 px, right side): a dot shows the direction to the station, or to
-the planet when you're outside station range. Its position is `(l.x, l.y)` normalized
+the planet when the station is beyond `RADAR_RANGE`. Its position is `(l.x, l.y)` normalized
 times the radius. Filled when the target is ahead (`l.z > 0`), hollow when behind.

@@ -512,7 +512,13 @@ def test_flight_flag_opens_the_flight_screen(tmp_path):
         a.input.key_release("v")
         pump(a, 3)
         assert a.screens.top.rear and not a.failed
-        assert a.pools.hud_lines.n == 4  # the crosshair
+        assert a.pools.hud_lines.n > 4  # crosshair plus the dashboard (M2.6)
+        shown = {a.canvas.itemcget(i, "text") for i in a.pools.text.items[: a.pools.text.n]}
+        assert {"SPD", "TMP", "FUEL", "MSL", "REAR"} <= shown
+        a.input.key_press("j")
+        a.input.key_release("j")
+        pump(a, 2)
+        assert a.screens.top.space.time_skip and a.msgs.current().text == "Time-skip engaged"
     finally:
         if not a.closed:
             a.quit()

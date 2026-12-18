@@ -62,7 +62,8 @@ Distances are in units (u).
 | Arrival point | 45,000 from the station, on the side away from the sun; player faces the planet | — |
 
 - **Safe zone:** within 6,000 u of the station. Police defend it.
-- **Mass lock** (the time-skip drive won't engage): any non-station ship within 5,000 u,
+- **Mass lock** (the time-skip drive won't engage, or drops out): any non-station ship
+  (canisters don't count) within 5,000 u,
   or the player is within 6,000 u of the station, or within 1.4 × radius of the planet
   or sun.
 
@@ -87,7 +88,7 @@ corrections (≤ 0.3 rad/s).
 - Ship–ship: both take damage `2 × relative speed`, and the player bounces back 20 u.
 - Planet surface: the player is destroyed. A warning appears at altitude < 10% of the radius.
 - Sun: within 1.3 × radius, cabin heat rises 10/s; above 100 it drains 20 energy/s.
-  Heat cools at 15/s outside that zone.
+  Heat cools at 15/s outside that zone. Touching the sun's surface destroys the ship.
 
 ## 5. Docking (`sim/docking.py`)
 

@@ -1,7 +1,8 @@
 """Flight screen (ROADMAP M2.5): the only place sim and render meet (CLAUDE.md layering).
 
-Arrow keys pitch and roll, W/S change the throttle, V toggles the rear view, Space fires
-the laser placeholder (two lines to the center for 0.06 s, RENDERING §8), Esc leaves.
+Arrow keys pitch and roll, W/S change the throttle, V toggles the rear view, J toggles
+the time-skip drive, Space fires the laser placeholder (two lines to the center for
+0.06 s, RENDERING §8), Esc leaves. The dashboard (M2.6) is filled from the sim here.
 """
 
 from typing import Any
@@ -12,6 +13,7 @@ from tacet.render.models import MODELS
 from tacet.render.scenery import Scenery
 from tacet.render.wire import WireRenderer
 from tacet.sim.space import Space
+from tacet.ui.hud import RADAR_RANGE, Contact, HudState, draw_hud
 from tacet.world.rng import SplitMix64
 
 BEAM_TIME = 0.06  # s a laser beam stays on screen
@@ -51,6 +53,10 @@ class FlightScreen:
     def on_action(self, a: Action) -> None:
         if a is Action.VIEW:
             self.rear = not self.rear
+        elif a is Action.TIME_SKIP:
+            assert self.space is not None
+            self.space.toggle_time_skip()
+            self._post_events()
         elif a is Action.BACK:
             from tacet.screens.title import TitleScreen
 
@@ -61,6 +67,7 @@ class FlightScreen:
         assert space is not None and scenery is not None
         controls = self.app.input.controls()
         space.step(dt, controls)
+        self._post_events()
         p = space.player
         scenery.stars.reduced = self.app.settings.reduced_motion
         scenery.stars.update(dt, p.speed, p.pitch_rate * dt, p.roll_rate * dt, self.rear)
@@ -100,8 +107,51 @@ class FlightScreen:
             cx, cy = vp.x0 + vp.w / 2, vp.y0 + vp.h / 2
             pools.hud_lines.line(vp.x0, vp.y1, cx, cy, p.wire)
             pools.hud_lines.line(vp.x1, vp.y1, cx, cy, p.wire)
-        view = "Rear" if self.rear else "Front"
-        app.context_text = f"{view} view   speed {player.speed:.0f}"
+        draw_hud(pools, p, s, app.font_mono, app.layout.dashboard, vp, self.hud_state())
+        if not player.alive:
+            app.context_text = "Ship lost   Esc: title"
+        else:
+            view = "Rear" if self.rear else "Front"
+            app.context_text = f"{view} view   speed {player.speed:.0f}"
+
+    def _post_events(self) -> None:
+        assert self.space is not None
+        for text, level in self.space.drain_events():
+            self.app.msgs.post(text, level=level)
+
+    def hud_state(self) -> HudState:
+        """A snapshot of the sim in the player's frame for `ui/hud.py`."""
+        space = self.space
+        assert space is not None
+        pl = space.player
+        cls, bal = pl.cls, space.balance
+        rel = lambda pos: pl.ori.to_local(pos - pl.pos)  # noqa: E731
+        contacts = [
+            Contact(rel(e.pos), e.role.name.lower(), e.hostile_to_player)
+            for e in space.entities.values()
+            if e is not pl and e.alive
+        ]
+        to_station = rel(space.station.pos)
+        compass = to_station if to_station.length() <= RADAR_RANGE else rel(space.planet.center)
+        locked = space.mass_locked()
+        return HudState(
+            speed=(bal.flight.time_skip_speed if space.time_skip else pl.speed) / cls.max_speed,
+            speed_set=pl.speed / cls.max_speed if space.time_skip else None,
+            fore=pl.shield_fore / cls.shield if cls.shield else 0.0,
+            aft=pl.shield_aft / cls.shield if cls.shield else 0.0,
+            energy=pl.energy / cls.energy if cls.energy else 0.0,
+            laser=0.0,  # laser heat arrives with combat (M4)
+            heat=pl.cabin_heat / bal.system.sun_heat.heat_limit,
+            missiles=pl.missiles,
+            missiles_max=cls.missiles,
+            time_skip=space.time_skip,
+            mass_locked=locked,
+            safe_zone=space.in_safe_zone(),
+            contacts=contacts,
+            compass=compass,
+            altitude_low=space.altitude_low() and pl.alive,
+            rear=self.rear,
+        )
 
     def _crosshair(self, lines: Any, color: str, s: float) -> None:
         vp = self.app.layout.viewport

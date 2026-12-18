@@ -66,6 +66,7 @@ class Entity:
     shield_fore: float = 0.0
     shield_aft: float = 0.0
     laser_heat: float = 0.0
+    cabin_heat: float = 0.0  # player only (GAME_DESIGN §4, sun heat)
     missiles: int = 0
     target: int | None = None
     ai: object | None = None  # AI state, M5
@@ -81,3 +82,21 @@ class Entity:
             id, ship, ship.role, pos, ori, energy=ship.energy, shield_fore=ship.shield,
             shield_aft=ship.shield, missiles=ship.missiles, bounty=ship.bounty,
         )  # fmt: skip
+
+
+def take_damage(e: Entity, amount: float, from_front: bool) -> None:
+    """Route damage to the fore or aft shield; overflow goes to energy, and energy ≤ 0
+    destroys the entity (GAME_DESIGN §6). NPCs keep their single shield in `shield_fore`."""
+    if amount <= 0.0 or not e.alive:
+        return
+    front = from_front or e.role is not Role.PLAYER
+    shield = e.shield_fore if front else e.shield_aft
+    absorbed = min(shield, amount)
+    if front:
+        e.shield_fore -= absorbed
+    else:
+        e.shield_aft -= absorbed
+    e.energy -= amount - absorbed
+    if e.energy <= 0.0:
+        e.energy = 0.0
+        e.alive = False

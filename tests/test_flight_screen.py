@@ -7,6 +7,7 @@ import pytest
 from tacet.balance import load_balance
 from tacet.input import Action, Controls
 from tacet.layout import compute_layout
+from tacet.messages import Messages
 from tacet.render.math3d import Vec3
 from tacet.screens.flight import BEAM_TIME, FlightScreen
 from tacet.screens.title import TitleScreen
@@ -26,6 +27,15 @@ class Pool:
     def circle(self, *a, **k):
         self.items.append(("circle", *a))
 
+    def text(self, *a, **k):
+        self.items.append(("text", *a))
+
+
+def view_lines(app):
+    """HUD lines in the viewport (crosshair, beams), without the dashboard's."""
+    top = app.layout.dashboard.y0
+    return [i for i in app.pools.hud_lines.items if i[0] == "poly" or min(i[2], i[4]) < top]
+
 
 def make_app(controls=None, reduced=False):
     controls = controls or Controls()
@@ -35,6 +45,8 @@ def make_app(controls=None, reduced=False):
         layout=lay,
         palette=PALETTE,
         S=1.0,
+        font_mono=None,
+        msgs=Messages(),
         context_text="",
         settings=SimpleNamespace(reduced_motion=reduced),
         pools=SimpleNamespace(
@@ -87,7 +99,8 @@ def test_planet_in_front_view_sun_hidden_and_rear_view_swaps_them():
     """Facing the planet: its circle is drawn; the arrival side has the planet ahead."""
     app, scr = make()
     scr.draw()
-    ovals = app.pools.ovals.items
+    top = app.layout.dashboard.y0
+    ovals = [i for i in app.pools.ovals.items if i[2] < top]  # not the radar or compass
     assert any(i[0] == "circle" for i in ovals) or app.pools.back_lines.items
     assert len(ovals) <= 2  # planet and sun at most
 
@@ -95,7 +108,7 @@ def test_planet_in_front_view_sun_hidden_and_rear_view_swaps_them():
 def test_crosshair_is_four_lines_around_the_center():
     app, scr = make()
     scr.draw()
-    cross = app.pools.hud_lines.items
+    cross = view_lines(app)
     assert len(cross) == 4
     cx, cy = 200, 118
     xs = {round(v) for i in cross for v in (i[1], i[3])}
@@ -107,7 +120,7 @@ def test_fire_shows_two_beam_lines_to_the_center_for_a_short_time():
     scr.update(1 / 30)
     assert scr.beam == pytest.approx(BEAM_TIME)
     scr.draw()
-    beams = app.pools.hud_lines.items[4:]
+    beams = view_lines(app)[4:]
     vp = app.layout.viewport
     assert [(b[1], b[2]) for b in beams] == [(vp.x0, vp.y1), (vp.x1, vp.y1)]
     assert all((b[3], b[4]) == (200, 118) for b in beams)
@@ -116,7 +129,7 @@ def test_fire_shows_two_beam_lines_to_the_center_for_a_short_time():
         scr.update(1 / 30)
     app.pools.hud_lines.items.clear()
     scr.draw()
-    assert len(app.pools.hud_lines.items) == 4  # beam gone
+    assert len(view_lines(app)) == 4  # beam gone
 
 
 def test_station_is_drawn_when_in_range_and_in_view():

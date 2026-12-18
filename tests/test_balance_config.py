@@ -294,6 +294,9 @@ def test_system_and_docking_defaults_match_game_design_sections_3_and_5():
         1.3, 10, 100, 20, 15,
     )  # fmt: skip
     assert b.docking.station_spin == 0.3
+    assert b.docking.station_depth == 200
+    hull = b.docking.hull
+    assert (hull.bump_speed, hull.bump_damage, hull.crash_damage_factor) == (25, 10, 2.5)
 
 
 def test_unknown_ship_role_is_a_balance_error(tmp_path):

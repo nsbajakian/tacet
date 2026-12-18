@@ -95,7 +95,7 @@ y=368  └───────────────────────�
 
 | Element | Geometry | Rules |
 |---|---|---|
-| Bars (6 rows) | labels at x 8, bars x 40–124, height 6 px, rows every 15 px starting at y 9 | Track `line`, fill `wire`. Shields and energy: fill `warn` below 30%, `danger` below 15%. Laser and cabin heat: `warn` above 70%, `danger` above 90%. Speed: always `wire`, plus a `dim` tick at the time-skip setting |
+| Bars (6 rows) | labels at x 8, bars x 40–124, height 6 px, rows every 15 px starting at y 9 | Track `line`, fill `wire`. Shields and energy: fill `warn` below 30%, `danger` below 15%. Laser and cabin heat: `warn` above 70%, `danger` above 90%. Speed: always `wire`; while time-skip runs the bar is full and a `dim` tick marks the throttle speed |
 | Radar | circle center (W/2, 48), radius 42 | Ring `line`. A 40° forward wedge from the center in `line`. Contacts per RENDERING §9 |
 | Readouts | right column, x from W − 126 | `dim` labels, `text` values. FUEL turns `warn` below 2 ly. MSL shows 4 squares (filled = carried); the locked one is `accent` |
 | Target line | `TGT <class> <dist>` | Distance as `840`, `1.8k`, `12k`. Hostile targets in `danger` |

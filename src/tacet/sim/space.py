@@ -1,7 +1,8 @@
 """Everything in the current star system (GAME_DESIGN §3, ARCHITECTURE §2).
 
-M2.3: the planet, sun, rotating station and the player's arrival. Later tasks add NPCs,
-mass lock, collisions and the time-skip drive.
+M2.3: the planet, sun, rotating station and the player's arrival. M2.7: the time-skip
+drive and mass lock. M2.8: planet and sun surface, sun heat and station hull collisions.
+Status-line text goes to `events` as (text, level); the flight screen posts it.
 """
 
 import math
@@ -10,11 +11,24 @@ from dataclasses import dataclass, field
 from tacet.balance import Balance
 from tacet.input import Controls
 from tacet.render.math3d import Mat3, Vec3
-from tacet.sim.entity import Entity, ShipClass
+from tacet.sim.docking import Outcome, hull_collision
+from tacet.sim.entity import Entity, Role, ShipClass
 from tacet.sim.flight import step_flight
 from tacet.world.rng import SplitMix64
 
 PLAYER_CLASS = "kestrel"
+NOT_SHIPS = (Role.PLAYER, Role.STATION, Role.CANISTER)  # don't cause mass lock
+
+MSG_LOCKED = "Mass locked"
+MSG_ENGAGED = "Time-skip engaged"
+MSG_DISENGAGED = "Time-skip disengaged"
+MSG_BUMP = "Hull contact"
+MSG_CRASH = "Collision damage"
+MSG_HOT = "Cabin overheating"
+MSG_LOST_PLANET = "Impact with the surface. Ship lost"
+MSG_LOST_SUN = "Burned up in the sun. Ship lost"
+MSG_LOST_HEAT = "Energy drained by heat. Ship lost"
+MSG_LOST_HULL = "Collision with the station. Ship lost"
 
 
 @dataclass(frozen=True)
@@ -48,6 +62,8 @@ class Space:
     player: Entity
     entities: dict[int, Entity] = field(default_factory=dict)  # includes player and station
     sun_direction: Vec3 = field(default_factory=Vec3)
+    time_skip: bool = False
+    events: list[tuple[str, str]] = field(default_factory=list)  # (text, level), drained
 
     @classmethod
     def new(cls, balance: Balance, rng: SplitMix64, player_class: str = PLAYER_CLASS) -> Space:
@@ -76,10 +92,117 @@ class Space:
             {player.id: player, station.id: station}, sun_dir,
         )  # fmt: skip
 
+    # -- queries ----------------------------------------------------------------------
+
+    def mass_locked(self) -> bool:
+        """GAME_DESIGN §3: a ship nearby, the station nearby, or close to the planet or sun."""
+        ml = self.balance.flight.mass_lock
+        pos = self.player.pos
+        if (pos - self.station.pos).length() < ml.station_range:
+            return True
+        for body in (self.planet, self.sun):
+            if (pos - body.center).length() < ml.body_factor * body.radius:
+                return True
+        r2 = ml.ship_range * ml.ship_range
+        return any(
+            e.alive and e.role not in NOT_SHIPS and (e.pos - pos).length_sq() < r2
+            for e in self.entities.values()
+        )
+
+    def in_safe_zone(self) -> bool:
+        return (self.player.pos - self.station.pos).length() < self.balance.system.safe_zone
+
+    def altitude(self) -> float:
+        """Height of the player above the planet surface."""
+        return (self.player.pos - self.planet.center).length() - self.planet.radius
+
+    def altitude_low(self) -> bool:
+        return self.altitude() < self.balance.system.altitude_warning * self.planet.radius
+
+    # -- commands ---------------------------------------------------------------------
+
+    def toggle_time_skip(self) -> None:
+        """J: engage unless mass locked; pressed again, disengage."""
+        if not self.player.alive:
+            return
+        if self.time_skip:
+            self.time_skip = False
+            self._say(MSG_DISENGAGED)
+        elif self.mass_locked():
+            self._say(MSG_LOCKED)
+        else:
+            self.time_skip = True
+            self._say(MSG_ENGAGED)
+
+    def _say(self, text: str, level: str = "info") -> None:
+        self.events.append((text, level))
+
+    def drain_events(self) -> list[tuple[str, str]]:
+        out, self.events = self.events, []
+        return out
+
+    # -- tick -------------------------------------------------------------------------
+
     def step(self, dt: float, controls: Controls) -> None:
         bal = self.balance
-        step_flight(self.player, bal.flight, dt, controls.pitch, controls.roll, controls.throttle)
         self.station.ori.roll(bal.docking.station_spin * dt)
         self.station.ticks += 1
         if self.station.ticks % bal.flight.orthonormalize_every == 0:
             self.station.ori.orthonormalize()
+        p = self.player
+        if not p.alive:
+            return
+        travel = bal.flight.time_skip_speed if self.time_skip else None
+        step_flight(p, bal.flight, dt, controls.pitch, controls.roll, controls.throttle,
+                    travel_speed=travel)  # fmt: skip
+        if self.time_skip and self.mass_locked():
+            self.time_skip = False
+            self._say(MSG_LOCKED)
+        self._collide()
+        if p.alive:
+            self._sun_heat(dt)
+
+    def _lose(self, text: str) -> None:
+        p = self.player
+        p.alive = False
+        p.speed = 0.0
+        self.time_skip = False
+        self._say(text, "danger")
+
+    def _collide(self) -> None:
+        """Planet and sun surfaces destroy the ship; the station hull bumps or crashes."""
+        p = self.player
+        r = p.cls.radius
+        if (p.pos - self.planet.center).length() < self.planet.radius + r:
+            self._lose(MSG_LOST_PLANET)
+            return
+        if (p.pos - self.sun.center).length() < self.sun.radius + r:
+            self._lose(MSG_LOST_SUN)
+            return
+        outcome = hull_collision(p, self.station, self.balance.docking, self.station.cls.radius)
+        if outcome is None:
+            return
+        if not p.alive:
+            self._lose(MSG_LOST_HULL)
+        elif outcome is Outcome.BUMP:
+            self._say(MSG_BUMP, "warn")
+        else:
+            self._say(MSG_CRASH, "danger")
+
+    def _sun_heat(self, dt: float) -> None:
+        """GAME_DESIGN §4: heat rises inside the zone, drains energy above the limit."""
+        h = self.balance.system.sun_heat
+        p = self.player
+        hot = (p.pos - self.sun.center).length() < h.zone_factor * self.sun.radius
+        before = p.cabin_heat
+        if hot:
+            p.cabin_heat += h.heat_rate * dt
+        else:
+            p.cabin_heat = max(0.0, p.cabin_heat - h.cooling_rate * dt)
+        if p.cabin_heat > h.heat_limit:
+            if before <= h.heat_limit:
+                self._say(MSG_HOT, "warn")
+            p.energy -= h.energy_drain * dt
+            if p.energy <= 0.0:
+                p.energy = 0.0
+                self._lose(MSG_LOST_HEAT)

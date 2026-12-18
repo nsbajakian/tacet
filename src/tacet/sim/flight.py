@@ -34,9 +34,12 @@ def step_flight(
     roll: float = 0.0,
     throttle: float = 0.0,
     yaw: float = 0.0,
+    travel_speed: float | None = None,
 ) -> None:
     """Advance `e` by `dt`. Inputs are in [-1, 1]: pitch +1 nose up, roll +1 clockwise,
-    throttle +1 accelerate and -1 brake, yaw +1 nose right (NPC corrections only)."""
+    throttle +1 accelerate and -1 brake, yaw +1 nose right (NPC corrections only).
+    `travel_speed` replaces `e.speed` for the move only (the time-skip drive); the
+    throttle still sets `e.speed`, which applies again once the drive drops out."""
     cls = e.cls
     e.pitch_rate = ramp_rate(e.pitch_rate, pitch, cls.max_pitch, fb, dt)
     e.roll_rate = ramp_rate(e.roll_rate, roll, cls.max_roll, fb, dt)
@@ -50,7 +53,8 @@ def step_flight(
         e.speed = e.speed + throttle * rate * dt
     e.speed = max(0.0, min(cls.max_speed, e.speed))  # also follows a lowered limit
 
-    e.pos = e.pos + e.ori.fwd * (e.speed * dt)
+    v = e.speed if travel_speed is None else travel_speed
+    e.pos = e.pos + e.ori.fwd * (v * dt)
 
     e.ticks += 1
     if e.ticks % fb.orthonormalize_every == 0:

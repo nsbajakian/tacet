@@ -1,3 +1,9 @@
 # Station and docking (GAME_DESIGN §5). More keys arrive with M3.
 
 station_spin = 0.3             # rad/s about the station's fwd axis
+station_depth = 200            # u, length of the drum along fwd (radius is system.station_radius)
+
+[hull]                         # touching the hull away from the slot
+bump_speed          = 25       # u/s, at or below this a touch is a bump
+bump_damage         = 10       # damage from a bump; speed is set to 0
+crash_damage_factor = 2.5      # x speed, damage from a crash (can be fatal)
