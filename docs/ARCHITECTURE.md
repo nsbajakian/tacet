@@ -19,6 +19,7 @@ tacet/
     data/balance/               # default <domain>.toml files (package data)
     input.py                    # Input: held keys, action map, press queue
     messages.py                 # status-line message queue
+    framestats.py               # rolling fps, frame ms and p95 for --debug
     ui/
       menubar.py                # MenuStrip (custom dark menu strip)
       hud.py                    # Dashboard: bars, radar, compass, readouts
@@ -50,7 +51,7 @@ tacet/
       save.py                   # load/save, schema upgrades
     screens/
       base.py                   # Screen protocol, ScreenManager
-      title.py  flight.py  station.py  market.py  outfit.py
+      title.py  flight.py  station.py  market.py  outfit.py  error.py
       chart.py  status.py  options.py  help.py  pause.py  gameover.py
       viewer.py                 # debug model viewer
     assets/
@@ -260,6 +261,12 @@ Any ──F1 / Help menu──▶ Help (overlay)
 - `Controls` is built each tick from `held`: `pitch ∈ {-1,0,1}`, `roll ∈ {-1,0,1}`,
   `throttle ∈ {-1,0,1}`, `fire: bool`.
 - On focus loss, clear `held` so keys don't get stuck.
+- Every press also queues a navigation action from `NAV_KEYS` (↑ `MENU_UP`, ↓ `MENU_DOWN`,
+  Return `SELECT`), so lists use the keys that fly the ship. A key with no mapping queues
+  `Action.OTHER`, which is how "any key" resumes from the pause card. Control chords
+  (`ctrl+q`) are queued but never held.
+- `settings.keys` maps an action name to a key (`{"fire": "x"}`); `invert_pitch` swaps the
+  pitch keys.
 - The key map lives in `input.py` as `DEFAULT_KEYS: dict[str, Action]`. User overrides
   go in `settings.json`, but there's no rebinding UI in v1.
 

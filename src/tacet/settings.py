@@ -23,6 +23,9 @@ def data_dir(override: str | os.PathLike[str] | None = None) -> Path:
 class Settings:
     always_on_top: bool = False
     auto_pause: bool = True
+    reduced_motion: bool = False
+    show_fps: bool = False
+    invert_pitch: bool = False
     keys: dict[str, str] = field(default_factory=dict)  # action -> key overrides
 
     @classmethod
