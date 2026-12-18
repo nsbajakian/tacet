@@ -1,6 +1,7 @@
 """Tk smoke tests: window, loop, pools, menu strip, pause and error card (need a display)."""
 
 import argparse
+import gc
 import sys
 import time
 
@@ -11,15 +12,34 @@ from tacet.input import Action
 pytestmark = pytest.mark.tk
 
 
-@pytest.fixture
-def app(tmp_path):
+def make_app(opts):
+    """Create an App. On Windows, creating many Tk roots in one process sometimes fails
+    inside `_tkinter.create` (a Tcl start-up flake, not a game bug), so retry a few times
+    after collecting the previous root."""
+    import tkinter
+
     from tacet.app import App
 
+    for attempt in range(3):
+        gc.collect()
+        try:
+            return App(opts)
+        except tkinter.TclError:
+            if attempt == 2:
+                raise
+            time.sleep(0.2)
+    raise AssertionError("unreachable")
+
+
+@pytest.fixture
+def app(tmp_path):
     opts = argparse.Namespace(debug=False, data_dir=str(tmp_path), strict_pixels=True, seed=None)
-    a = App(opts)
+    a = make_app(opts)
     yield a
     if not a.closed:
         a.quit()
+    del a
+    gc.collect()
 
 
 def pump(app, frames=5):
@@ -299,14 +319,12 @@ def test_scale_factor_snaps_to_quarters(app, monkeypatch):
 
 
 def test_view_toggles_persist_across_restarts(tmp_path):
-    from tacet.app import App
-
     opts = argparse.Namespace(debug=False, data_dir=str(tmp_path), strict_pixels=True, seed=None)
-    first = App(opts)
+    first = make_app(opts)
     first.menu.menus["View"].invoke(1)  # Reduced motion on
     first.menu.menus["View"].invoke(3)  # Show frame rate on
     first.quit()
-    second = App(opts)
+    second = make_app(opts)
     try:
         assert second.settings.reduced_motion and second.settings.show_fps
         assert second.menu._vars["reduced_motion"].get() is True
