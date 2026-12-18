@@ -7,6 +7,7 @@ Windows 11. Start with [PLAN.md](PLAN.md); the work is ordered in [ROADMAP.md](R
 
 ```bash
 python -m pip install -e . --group dev   # setup (venv recommended)
+install.cmd                              # Windows: create .venv and set up
 python -m tacet --debug                  # run with fps overlay
 python -m tacet --viewer                 # model viewer
 python -m tacet --bench                  # performance scene
