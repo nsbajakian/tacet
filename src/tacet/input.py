@@ -10,6 +10,8 @@ class Action(Enum):
     PITCH_DOWN = auto()
     ROLL_LEFT = auto()
     ROLL_RIGHT = auto()
+    YAW_LEFT = auto()
+    YAW_RIGHT = auto()
     THROTTLE_UP = auto()
     THROTTLE_DOWN = auto()
     FIRE = auto()
@@ -38,18 +40,21 @@ class Action(Enum):
 
 
 # Key names are lowercased Tk keysyms; "ctrl+" prefixes a Control chord.
-# Plane-style pitch (UI_STYLE §7): Down pulls the nose up unless `invert_pitch`.
+# Plane-style pitch (UI_STYLE §7): S pulls the nose up, W pushes it down, unless
+# `invert_pitch`. A/D yaw, Q/E roll, the arrow keys set the throttle.
 DEFAULT_KEYS: dict[str, Action] = {
-    "down": Action.PITCH_UP,
-    "up": Action.PITCH_DOWN,
-    "left": Action.ROLL_LEFT,
-    "right": Action.ROLL_RIGHT,
-    "w": Action.THROTTLE_UP,
-    "s": Action.THROTTLE_DOWN,
+    "s": Action.PITCH_UP,
+    "w": Action.PITCH_DOWN,
+    "a": Action.YAW_LEFT,
+    "d": Action.YAW_RIGHT,
+    "q": Action.ROLL_LEFT,
+    "e": Action.ROLL_RIGHT,
+    "up": Action.THROTTLE_UP,
+    "down": Action.THROTTLE_DOWN,
     "space": Action.FIRE,
     "t": Action.TARGET,
     "m": Action.MISSILE,
-    "e": Action.ECM,
+    "x": Action.ECM,
     "j": Action.TIME_SKIP,
     "h": Action.HYPERSPACE,
     "c": Action.DOCKING_COMPUTER,
@@ -65,7 +70,7 @@ DEFAULT_KEYS: dict[str, Action] = {
     "ctrl+q": Action.QUIT,
 }
 
-# Also queued for every press, so lists work with the same arrow keys that fly the ship.
+# Also queued for every press, so lists work with the arrow keys used in flight.
 NAV_KEYS: dict[str, Action] = {
     "up": Action.MENU_UP,
     "down": Action.MENU_DOWN,
@@ -85,6 +90,7 @@ MODIFIER_KEYS = frozenset(
 class Controls:
     pitch: int = 0  # +1 nose up
     roll: int = 0  # +1 clockwise (right wing down)
+    yaw: int = 0  # +1 nose right
     throttle: int = 0
     fire: bool = False
 
@@ -154,6 +160,7 @@ class Input:
         return Controls(
             pitch=int(h(Action.PITCH_UP)) - int(h(Action.PITCH_DOWN)),
             roll=int(h(Action.ROLL_RIGHT)) - int(h(Action.ROLL_LEFT)),
+            yaw=int(h(Action.YAW_RIGHT)) - int(h(Action.YAW_LEFT)),
             throttle=int(h(Action.THROTTLE_UP)) - int(h(Action.THROTTLE_DOWN)),
             fire=h(Action.FIRE),
         )

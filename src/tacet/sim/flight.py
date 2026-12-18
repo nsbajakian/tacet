@@ -5,7 +5,7 @@ class-independent acceleration and braking. NPCs use the same step with their ow
 """
 
 from tacet.balance.schema.flight import FlightBalance
-from tacet.sim.entity import Entity
+from tacet.sim.entity import Entity, Role
 
 
 def approach(value: float, target: float, step: float) -> float:
@@ -37,7 +37,8 @@ def step_flight(
     travel_speed: float | None = None,
 ) -> None:
     """Advance `e` by `dt`. Inputs are in [-1, 1]: pitch +1 nose up, roll +1 clockwise,
-    throttle +1 accelerate and -1 brake, yaw +1 nose right (NPC corrections only).
+    throttle +1 accelerate and -1 brake, yaw +1 nose right. Yaw ramps like the other
+    rates; NPCs are capped at `npc_yaw_max` (small aiming corrections).
     `travel_speed` replaces `e.speed` for the move only (the time-skip drive); the
     throttle still sets `e.speed`, which applies again once the drive drops out."""
     cls = e.cls
@@ -45,8 +46,10 @@ def step_flight(
     e.roll_rate = ramp_rate(e.roll_rate, roll, cls.max_roll, fb, dt)
     e.ori.pitch(e.pitch_rate * dt)
     e.ori.roll(e.roll_rate * dt)
-    if yaw:
-        e.ori.yaw(max(-1.0, min(1.0, yaw)) * fb.npc_yaw_max * dt)
+    yaw_max = cls.max_yaw if e.role is Role.PLAYER else min(cls.max_yaw, fb.npc_yaw_max)
+    e.yaw_rate = ramp_rate(e.yaw_rate, yaw, yaw_max, fb, dt)
+    if e.yaw_rate:
+        e.ori.yaw(e.yaw_rate * dt)
 
     if throttle:
         rate = fb.acceleration if throttle > 0 else fb.braking

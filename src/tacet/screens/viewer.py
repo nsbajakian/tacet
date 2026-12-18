@@ -1,6 +1,6 @@
 """Model viewer (`--viewer`, ROADMAP M1.6).
 
-←/→ cycle through the models, W/S move the camera closer or farther, and the model
+A/D cycle through the models, ↑/↓ move the camera closer or farther, and the model
 turns on its own so every side comes into view. The top line shows the model name, the
 bottom line the mesh line count and the frame work time.
 
@@ -21,11 +21,11 @@ from tacet.screens.title import TitleScreen
 
 YAW_RATE = 0.6  # rad/s
 PITCH_RATE = 0.23  # rad/s; not a multiple of the yaw rate, so all sides come round
-ZOOM_RATE = 2.0  # distance factor per second while W or S is held
+ZOOM_RATE = 2.0  # distance factor per second while ↑ or ↓ is held
 FILL = 0.35  # starting projected radius as a fraction of the shorter viewport side
 MAX_DIST = 12.0  # farthest distance, as a multiple of the starting distance
 MARGIN = 6  # px at S = 1
-HINT = "←/→ model   W/S distance   Esc back"
+HINT = "A/D model   ↑/↓ distance   Esc back"
 
 
 class ViewerScreen:
@@ -78,9 +78,9 @@ class ViewerScreen:
     # -- screen protocol -------------------------------------------------------------------
 
     def on_action(self, a: Action) -> None:
-        if a is Action.ROLL_LEFT:
+        if a is Action.YAW_LEFT:
             self._select(self.index - 1)
-        elif a is Action.ROLL_RIGHT:
+        elif a is Action.YAW_RIGHT:
             self._select(self.index + 1)
         elif a is Action.BACK:
             self.app.screens.replace(TitleScreen())

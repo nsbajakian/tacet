@@ -25,14 +25,14 @@ def test_auto_repeat_is_filtered():
 def test_letters_are_case_insensitive():
     i = Input()
     i.key_press("W")
-    assert Action.THROTTLE_UP in drain(i) and "w" in i.held
+    assert Action.PITCH_DOWN in drain(i) and "w" in i.held
     i.key_release("W")
     assert not i.held
 
 
 def test_focus_loss_clears_held_keys():
     i = Input()
-    i.key_press("left")
+    i.key_press("q")
     i.key_press("space")
     assert i.controls() == Controls(roll=-1, fire=True)
     i.clear()
@@ -41,33 +41,43 @@ def test_focus_loss_clears_held_keys():
 
 def test_controls_from_held_keys():
     i = Input()
-    for k in ("down", "right", "w"):
+    for k in ("s", "e", "d", "up"):
         i.key_press(k)
-    assert i.controls() == Controls(pitch=1, roll=1, throttle=1)  # Down pulls the nose up
-    i.key_release("down")
-    i.key_press("up")
+    assert i.controls() == Controls(pitch=1, roll=1, yaw=1, throttle=1)  # S: nose up
+    i.key_release("s")
+    i.key_press("w")
     assert i.controls().pitch == -1
-    i.key_press("s")
-    assert i.controls().throttle == 0  # opposing keys cancel
+    i.key_press("a")
+    i.key_press("down")
+    assert i.controls().throttle == 0 and i.controls().yaw == 0  # opposing keys cancel
 
 
-def test_invert_pitch_swaps_arrows():
+def test_default_flight_keys():
+    k = DEFAULT_KEYS
+    assert (k["w"], k["s"]) == (Action.PITCH_DOWN, Action.PITCH_UP)
+    assert (k["a"], k["d"]) == (Action.YAW_LEFT, Action.YAW_RIGHT)
+    assert (k["q"], k["e"]) == (Action.ROLL_LEFT, Action.ROLL_RIGHT)
+    assert (k["up"], k["down"]) == (Action.THROTTLE_UP, Action.THROTTLE_DOWN)
+    assert k["x"] is Action.ECM
+
+
+def test_invert_pitch_swaps_w_and_s():
     i = Input(build_key_map(invert_pitch=True))
-    i.key_press("up")
+    i.key_press("w")
     assert i.controls().pitch == 1
 
 
 def test_arrow_keys_also_navigate_menus():
     i = Input()
     i.key_press("down")
-    assert drain(i) == [Action.PITCH_UP, Action.MENU_DOWN]
+    assert drain(i) == [Action.THROTTLE_DOWN, Action.MENU_DOWN]
     i.key_press("return")
     assert Action.SELECT in drain(i)
 
 
 def test_unmapped_key_is_other_but_modifiers_are_ignored():
     i = Input()
-    i.key_press("x")
+    i.key_press("z")
     i.key_press("Shift_L")
     assert drain(i) == [Action.OTHER] and "shift_l" not in i.held
 

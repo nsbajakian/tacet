@@ -1,6 +1,6 @@
 """Flight screen (ROADMAP M2.5): the only place sim and render meet (CLAUDE.md layering).
 
-Arrow keys pitch and roll, W/S change the throttle, V toggles the rear view, J toggles
+W/S pitch, A/D yaw, Q/E roll, ↑/↓ change the throttle, V toggles the rear view, J toggles
 the time-skip drive, Space fires the laser placeholder (two lines to the center for
 0.06 s, RENDERING §8), Esc leaves. The dashboard (M2.6) is filled from the sim here.
 """
@@ -70,7 +70,9 @@ class FlightScreen:
         self._post_events()
         p = space.player
         scenery.stars.reduced = self.app.settings.reduced_motion
-        scenery.stars.update(dt, p.speed, p.pitch_rate * dt, p.roll_rate * dt, self.rear)
+        scenery.stars.update(
+            dt, p.speed, p.pitch_rate * dt, p.roll_rate * dt, self.rear, p.yaw_rate * dt
+        )
         self.beam = max(0.0, self.beam - dt)
         self.cooldown = max(0.0, self.cooldown - dt)
         if controls.fire and self.cooldown <= 0.0:
@@ -135,7 +137,8 @@ class FlightScreen:
         compass = to_station if to_station.length() <= RADAR_RANGE else rel(space.planet.center)
         locked = space.mass_locked()
         return HudState(
-            speed=(bal.flight.time_skip_speed if space.time_skip else pl.speed) / cls.max_speed,
+            speed=((space.flight or bal.flight).time_skip_speed if space.time_skip else pl.speed)
+            / cls.max_speed,
             speed_set=pl.speed / cls.max_speed if space.time_skip else None,
             fore=pl.shield_fore / cls.shield if cls.shield else 0.0,
             aft=pl.shield_aft / cls.shield if cls.shield else 0.0,

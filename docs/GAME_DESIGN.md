@@ -77,11 +77,12 @@ This is an arcade model, not Newtonian physics: velocity is always `fwd × speed
 | Acceleration / braking | 30 u/s² / 45 u/s² |
 | Max pitch rate | 1.4 rad/s |
 | Max roll rate | 2.2 rad/s |
+| Max yaw rate | 0.8 rad/s |
 | Rate ramp | reaches max in 0.25 s while held; decays to 0 in 0.15 s when released |
 | Time-skip speed | 1,500 u/s (J toggles; drops out on mass lock) |
 
-NPCs use the same model with their own limits (§7), plus yaw for small final aiming
-corrections (≤ 0.3 rad/s).
+NPCs use the same model with their own limits (§7), but their yaw is capped at 0.3 rad/s
+(small final aiming corrections).
 
 **Collisions:** bounding spheres between ships, and the hull test for the station (§5).
 
@@ -164,14 +165,14 @@ marker turns `danger`.
 
 ## 7. Ships (`sim/entity.py`, meshes in RENDERING §6)
 
-| Class | Role | Radius | Max speed | Pitch | Roll | Energy | Shield | Laser | Missiles | Bounty |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Kestrel | player | 22 | 60 | 1.4 | 2.2 | 200 | 100/100 | per equipment | ≤ 4 | — |
-| Moth | pirate (light) | 14 | 70 | 1.8 | 2.6 | 50 | 30 | pulse | 0 | 25 |
-| Hound | pirate (heavy) | 24 | 52 | 1.1 | 1.8 | 140 | 60 | beam | 1 | 70 |
-| Barge | trader | 34 | 34 | 0.6 | 1.0 | 160 | 40 | none | 0 | — |
-| Warden | police | 20 | 76 | 1.6 | 2.4 | 140 | 80 | beam | 2 | — |
-| Harrier | bounty hunter | 18 | 66 | 1.5 | 2.3 | 110 | 60 | beam | 1 | — |
+| Class | Role | Radius | Max speed | Pitch | Roll | Yaw | Energy | Shield | Laser | Missiles | Bounty |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kestrel | player | 22 | 60 | 1.4 | 2.2 | 0.8 | 200 | 100/100 | per equipment | ≤ 4 | — |
+| Moth | pirate (light) | 14 | 70 | 1.8 | 2.6 | 1.0 | 50 | 30 | pulse | 0 | 25 |
+| Hound | pirate (heavy) | 24 | 52 | 1.1 | 1.8 | 0.6 | 140 | 60 | beam | 1 | 70 |
+| Barge | trader | 34 | 34 | 0.6 | 1.0 | 0.35 | 160 | 40 | none | 0 | — |
+| Warden | police | 20 | 76 | 1.6 | 2.4 | 0.9 | 140 | 80 | beam | 2 | — |
+| Harrier | bounty hunter | 18 | 66 | 1.5 | 2.3 | 0.85 | 110 | 60 | beam | 1 | — |
 
 20% of pirates are "wanted", with +50% bounty, shown in the target readout.
 

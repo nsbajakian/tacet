@@ -102,6 +102,15 @@ def test_pitch_up_moves_stars_down_and_roll_right_moves_right_stars_up():
     assert st.pos[0].y > 0 and st.pos[0].x == pytest.approx(100 * math.cos(0.1))
 
 
+def test_yaw_right_moves_stars_left_in_both_views():
+    for rear in (False, True):
+        st = Stars(1)
+        st.pos = [Vec3(0.0, 0.0, 1000.0)]
+        st.prev = list(st.pos)
+        st.update(0.0, 0.0, rear=rear, yaw=0.1)
+        assert st.pos[0].x < 0 and st.pos[0].y == 0
+
+
 def test_rear_view_stars_fly_away_instead_of_toward_the_viewer():
     a, b = Stars(1), Stars(1)
     z0 = [p.z for p in a.pos]

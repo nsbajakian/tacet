@@ -128,10 +128,10 @@ def make_viewer():
 def test_cycle_wraps_both_ways():
     v, *_ = make_viewer()
     assert v.mesh.name == "kestrel"
-    v.on_action(Action.ROLL_LEFT)
+    v.on_action(Action.YAW_LEFT)
     assert v.mesh.name == "canister"
-    v.on_action(Action.ROLL_RIGHT)
-    v.on_action(Action.ROLL_RIGHT)
+    v.on_action(Action.YAW_RIGHT)
+    v.on_action(Action.YAW_RIGHT)
     assert v.mesh.name == "moth"
 
 
@@ -140,7 +140,7 @@ def test_switching_resets_distance_to_fit_the_model():
     for _ in range(len(models.MODELS)):
         assert v.dist == pytest.approx(v.start_dist())
         assert v.dist >= v.min_dist()
-        v.on_action(Action.ROLL_RIGHT)
+        v.on_action(Action.YAW_RIGHT)
     v.index = models.MODELS.index(models.DRUM)
     assert v.start_dist() > v.mesh.radius
 
@@ -161,14 +161,14 @@ def test_auto_rotate_keeps_basis_orthonormal():
 def test_w_and_s_change_distance_within_limits():
     v, _, held, _ = make_viewer()
     d0 = v.dist
-    held.add(Action.THROTTLE_UP)  # W: closer
+    held.add(Action.THROTTLE_UP)  # ↑: closer
     v.update(1 / 30)
     assert v.dist < d0
     for _ in range(600):
         v.update(1 / 30)
     assert v.dist == pytest.approx(v.min_dist())
     held.clear()
-    held.add(Action.THROTTLE_DOWN)  # S: farther
+    held.add(Action.THROTTLE_DOWN)  # ↓: farther
     for _ in range(900):
         v.update(1 / 30)
     assert v.dist == pytest.approx(v.max_dist())

@@ -15,6 +15,7 @@ class ShipSpec:
     max_speed: float = field(metadata={"min": 0, "max": 1000, "unit": "u/s"})
     pitch: float = field(metadata={"min": 0, "max": 10, "unit": "rad/s"})  # max rate
     roll: float = field(metadata={"min": 0, "max": 10, "unit": "rad/s"})  # max rate
+    yaw: float = field(metadata={"min": 0, "max": 10, "unit": "rad/s"})  # max rate (player)
     energy: float = field(metadata={"min": 1, "max": 10_000})
     shield: float = field(metadata={"min": 0, "max": 10_000})  # per side (fore, aft)
     laser: str  # "pulse", "beam", "none", or "equipment" (the player's fitted laser)

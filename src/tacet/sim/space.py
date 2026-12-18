@@ -6,9 +6,10 @@ Status-line text goes to `events` as (text, level); the flight screen posts it.
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from tacet.balance import Balance
+from tacet.balance.schema.flight import FlightBalance
 from tacet.input import Controls
 from tacet.render.math3d import Mat3, Vec3
 from tacet.sim.docking import Outcome, hull_collision
@@ -63,6 +64,7 @@ class Space:
     entities: dict[int, Entity] = field(default_factory=dict)  # includes player and station
     sun_direction: Vec3 = field(default_factory=Vec3)
     time_skip: bool = False
+    flight: FlightBalance | None = None  # the player's, with the debug speed_scale applied
     events: list[tuple[str, str]] = field(default_factory=list)  # (text, level), drained
 
     @classmethod
@@ -85,11 +87,19 @@ class Space:
         away = (station_pos - sun.center).normalized()
         arrival = station_pos + away * sysb.arrival_distance
         ship = ShipClass.from_spec(player_class, balance.ships.classes[player_class])
+        flight = balance.flight
+        k = balance.debug.speed_scale if balance.debug_mode else 1.0
+        if k != 1.0:  # testing aid (BALANCE_CONFIG §4)
+            ship = replace(ship, max_speed=ship.max_speed * k)
+            flight = replace(
+                flight, acceleration=flight.acceleration * k, braking=flight.braking * k,
+                time_skip_speed=flight.time_skip_speed * k,
+            )  # fmt: skip
         player = Entity.spawn(0, ship, arrival, look_along(planet.center - arrival))
 
         return cls(
             balance, planet, sun, station, player,
-            {player.id: player, station.id: station}, sun_dir,
+            {player.id: player, station.id: station}, sun_dir, flight=flight,
         )  # fmt: skip
 
     # -- queries ----------------------------------------------------------------------
@@ -152,8 +162,9 @@ class Space:
         p = self.player
         if not p.alive:
             return
-        travel = bal.flight.time_skip_speed if self.time_skip else None
-        step_flight(p, bal.flight, dt, controls.pitch, controls.roll, controls.throttle,
+        fb = self.flight or bal.flight
+        travel = fb.time_skip_speed if self.time_skip else None
+        step_flight(p, fb, dt, controls.pitch, controls.roll, controls.throttle, controls.yaw,
                     travel_speed=travel)  # fmt: skip
         if self.time_skip and self.mass_locked():
             self.time_skip = False

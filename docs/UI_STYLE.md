@@ -255,13 +255,14 @@ focus-loss pause both use this card, so taskbar and Alt-Tab previews look blank.
 
 | Key | Action | Context |
 |---|---|---|
-| ↑ / ↓ | Pitch down / up (plane-style: ↓ pulls the nose up) | flight. Settings option `invert_pitch` |
-| ← / → | Roll left / right | flight |
-| W / S | Throttle up / down | flight |
+| W / S | Pitch down / up (plane-style: S pulls the nose up) | flight. Settings option `invert_pitch` |
+| A / D | Yaw left / right | flight |
+| Q / E | Roll left / right | flight |
+| ↑ / ↓ | Throttle up / down | flight |
 | Space | Fire laser | flight |
 | T | Cycle target (nearest first) | flight |
 | M | Launch missile at locked target | flight |
-| E | ECM | flight |
+| X | ECM | flight |
 | J | Toggle time-skip drive | flight |
 | H | Hyperspace to the chart target | flight |
 | C | Toggle docking computer | flight, safe zone |

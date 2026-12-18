@@ -30,6 +30,7 @@ class ShipClass:
     max_speed: float
     max_pitch: float  # rad/s
     max_roll: float  # rad/s
+    max_yaw: float  # rad/s
     energy: float
     shield: float  # per side
     laser: str
@@ -42,14 +43,14 @@ class ShipClass:
     def from_spec(cls, name: str, spec: ShipSpec) -> ShipClass:
         return cls(
             name, spec.mesh, Role[spec.role.upper()], spec.radius, spec.max_speed, spec.pitch,
-            spec.roll, spec.energy, spec.shield, spec.laser, spec.missiles, spec.bounty,
+            spec.roll, spec.yaw, spec.energy, spec.shield, spec.laser, spec.missiles, spec.bounty,
             spec.wanted_chance, spec.wanted_bonus,
         )  # fmt: skip
 
     @classmethod
     def station(cls, system: SystemBalance) -> ShipClass:
         return cls("station", system.station_mesh, Role.STATION, system.station_radius,
-                   0.0, 0.0, 0.0, 0.0, 0.0, "none", 0, 0, 0.0, 0.0)  # fmt: skip
+                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "none", 0, 0, 0.0, 0.0)  # fmt: skip
 
 
 @dataclass(slots=True)
@@ -62,6 +63,7 @@ class Entity:
     speed: float = 0.0  # along ori.fwd
     pitch_rate: float = 0.0  # current, ramped
     roll_rate: float = 0.0
+    yaw_rate: float = 0.0
     energy: float = 0.0
     shield_fore: float = 0.0
     shield_aft: float = 0.0

@@ -32,6 +32,7 @@ class DebugBalance:
     infinite_missiles: bool
     reveal_prices: bool
     time_scale: float = field(metadata={"min": 0.25, "max": 4.0})
+    speed_scale: float = field(metadata={"min": 1.0, "max": 20.0})
     start: DebugStart
     spawn_on_arrival: tuple[SpawnOnArrival, ...]
     force_events: tuple[ForceEvent, ...]

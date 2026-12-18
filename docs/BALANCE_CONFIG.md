@@ -80,6 +80,7 @@ infinite_fuel      = false
 infinite_missiles  = false
 reveal_prices      = false      # price memory filled with every system's current prices
 time_scale         = 1.0        # simulation speed multiplier (0.25–4)
+speed_scale        = 1.0        # player max speed, acceleration and time-skip speed (1–20)
 
 [start]                         # overrides start.toml for new games
 credits   = 120

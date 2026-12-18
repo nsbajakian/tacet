@@ -118,14 +118,25 @@ def test_turn_signs_follow_rendering_conventions():
     run(e, 1.0, roll=1)
     assert e.ori.right.y < 0  # right wing down
     e = ship()
-    step_flight(e, FB, 0.1, yaw=1)
+    run(e, 0.1, yaw=1)
     assert e.ori.fwd.x > 0 and e.pitch_rate == 0.0
 
 
-def test_yaw_is_limited_to_npc_yaw_max():
+def test_npc_yaw_is_limited_to_npc_yaw_max():
+    moth = ShipClass.from_spec("moth", BAL.ships.classes["moth"])
+    e = Entity.spawn(1, moth, Vec3(), Mat3())
+    run(e, 1.0, yaw=50)
+    assert e.yaw_rate == pytest.approx(FB.npc_yaw_max)
+
+
+def test_player_yaw_ramps_to_the_class_rate_and_decays():
     e = ship()
-    step_flight(e, FB, 1.0, yaw=50)
-    assert math.atan2(e.ori.fwd.x, e.ori.fwd.z) == pytest.approx(FB.npc_yaw_max)
+    run(e, FB.ramp_up, yaw=1)
+    assert e.yaw_rate == pytest.approx(KESTREL.max_yaw) and e.ori.fwd.x > 0
+    run(e, FB.ramp_down)
+    assert e.yaw_rate == 0.0
+    run(e, FB.ramp_up, yaw=-1)
+    assert e.yaw_rate == pytest.approx(-KESTREL.max_yaw)
 
 
 def test_orthonormalize_runs_every_n_ticks():

@@ -110,3 +110,28 @@ def test_flying_at_the_planet_drops_out_before_reaching_it():
         ML.station_range
     )
     assert d > sp.planet.radius
+
+
+def test_debug_speed_scale_applies_only_in_debug_mode(tmp_path):
+    from dataclasses import replace
+
+    dbg = replace(BAL.debug, speed_scale=5.0)
+    parts = dict(BAL.parts, debug=dbg)
+    off = Space.new(replace(BAL, parts=parts), SplitMix64(1))
+    assert off.player.cls.max_speed == 60
+    on = Space.new(replace(BAL, parts=parts, debug_mode=True), SplitMix64(1))
+    assert on.player.cls.max_speed == 300
+    assert on.flight.time_skip_speed == 7500 and on.flight.acceleration == 150
+    on.player.speed = 300
+    on.toggle_time_skip()
+    p0 = on.player.pos
+    on.step(DT, Controls())
+    assert (on.player.pos - p0).length() == pytest.approx(7500 * DT)
+
+
+def test_yaw_control_turns_the_player():
+    sp = make()
+    fwd0 = sp.player.ori.fwd
+    for _ in range(15):
+        sp.step(DT, Controls(yaw=1))
+    assert sp.player.yaw_rate > 0 and sp.player.ori.to_local(fwd0).x < 0  # old heading now left

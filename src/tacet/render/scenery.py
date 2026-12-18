@@ -81,20 +81,29 @@ class Stars:
         )
 
     def update(
-        self, dt: float, speed: float, pitch: float = 0.0, roll: float = 0.0, rear: bool = False
+        self,
+        dt: float,
+        speed: float,
+        pitch: float = 0.0,
+        roll: float = 0.0,
+        rear: bool = False,
+        yaw: float = 0.0,
     ) -> None:
-        """Move by `speed·dt` toward the viewer and by the inverse of the ship's `pitch`
-        and `roll` (radians turned this tick), then wrap. `rear` mirrors both."""
+        """Move by `speed·dt` toward the viewer and by the inverse of the ship's `pitch`,
+        `roll` and `yaw` (radians turned this tick), then wrap. `rear` mirrors pitch and
+        roll; yaw turns the rear camera the same way as the front one."""
         if rear:
             pitch, roll = -pitch, -roll
         cp, sp = math.cos(pitch), math.sin(pitch)
         cr, sr = math.cos(roll), math.sin(roll)
+        cy, sy = math.cos(yaw), math.sin(yaw)
         dz = -speed * dt * (-1.0 if rear else 1.0)
         span = STAR_FAR - STAR_NEAR
         for i, p in enumerate(self.pos):
             self.prev[i] = p
             y, z = p.y * cp - p.z * sp, p.z * cp + p.y * sp  # pitch
             x, y = p.x * cr - y * sr, y * cr + p.x * sr  # roll
+            x, z = x * cy - z * sy, z * cy + x * sy  # yaw
             z += dz
             wrapped = False
             if abs(x) > STAR_BOX:

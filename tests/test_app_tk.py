@@ -481,8 +481,8 @@ def test_viewer_flag_opens_the_model_viewer(tmp_path):
         pump(a, 6)
         assert not a.failed
         assert a.pools.lines.n == a.screens.top.line_count > 0
-        a.input.key_press("Right")
-        a.input.key_release("Right")
+        a.input.key_press("d")
+        a.input.key_release("d")
         pump(a, 3)
         assert a.screens.top.mesh.name == "moth"
     finally:
@@ -501,13 +501,15 @@ def test_flight_flag_opens_the_flight_screen(tmp_path):
         assert isinstance(a.screens.top, FlightScreen)
         pump(a, 4)
         assert not a.failed
-        a.input.key_press("w")
-        a.input.key_press("Down")
+        a.input.key_press("Up")
+        a.input.key_press("s")
+        a.input.key_press("d")
         pump(a, 12)
         ship = a.screens.top.space.player
-        assert ship.speed > 0 and ship.pitch_rate > 0
-        a.input.key_release("w")
-        a.input.key_release("Down")
+        assert ship.speed > 0 and ship.pitch_rate > 0 and ship.yaw_rate > 0
+        a.input.key_release("Up")
+        a.input.key_release("s")
+        a.input.key_release("d")
         a.input.key_press("v")
         a.input.key_release("v")
         pump(a, 3)
