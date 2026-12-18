@@ -29,9 +29,11 @@ python.org installer includes it.
 - **Win32:** all calls live in `win32.py`, are no-ops off Windows, and never raise.
 - **Original content only** (ADR-007): never copy names, meshes, tables, text or
   algorithms from Elite, Oolite or other games. Invent new ones.
-- **Economy values** live only in `src/tacet/data/economy.toml` (loaded by
-  `world/economy/config.py`); `docs/ECONOMY.md` documents the defaults. Never hard-code
-  them elsewhere.
+- **Balance values** (flight, ships, combat, AI, spawns, docking, system, travel, law,
+  ranks, equipment, start, galaxy, economy) live only in `src/tacet/data/balance/*.toml`
+  with typed schemas in `src/tacet/balance/schema/` (see `docs/BALANCE_CONFIG.md`). Pass
+  `Balance` parts in; never hard-code them or read them from globals. Changing a default
+  means updating the matching table in GAME_DESIGN or ECONOMY.
 - **Design numbers** live in `docs/GAME_DESIGN.md`. When code changes a number,
   update the doc in the same commit.
 - **Determinism:** generated content uses `world/rng.py` (SplitMix64), not `random`.
@@ -45,6 +47,7 @@ python.org installer includes it.
 
 `docs/ARCHITECTURE.md` (modules, interfaces, loop, save format),
 `docs/WINDOWS_INTEGRATION.md` (DWM/DPI calls), `docs/RENDERING.md` (3D math, pools),
-`docs/GAME_DESIGN.md` (mechanics and numbers), `docs/ECONOMY.md` (economy simulation), `docs/UI_STYLE.md` (palette, layout,
+`docs/GAME_DESIGN.md` (mechanics and numbers), `docs/ECONOMY.md` (economy simulation),
+`docs/BALANCE_CONFIG.md` (tunable values and test tools), `docs/UI_STYLE.md` (palette, layout,
 screens, controls), `docs/TESTING.md` (tests and the Windows checklist),
 `docs/DECISIONS.md` (ADRs), `docs/DEV_WORKFLOW.md` (model, effort and prompt per session).

@@ -1,7 +1,9 @@
 # Game design
 
 All names, tables and numbers here are original to this project (ADR-007). Numbers are
-starting values: M6 tunes them, and this document is updated to match the code.
+starting values: M6 tunes them, and this document is updated to match the code. Every
+number here is a default in the balance configuration, which you can override in TOML
+files to test changes ([BALANCE_CONFIG.md](BALANCE_CONFIG.md) §3 maps sections to files).
 
 ## 1. Core loop
 

@@ -4,9 +4,9 @@ Eight milestones, each ending in something playable or visible. Task IDs (`M2.4`
 used in branch names, commits and checklists.
 
 **Sizes:** **S** ≤ 2 h · **M** about half a day · **L** 1–2 days. The total is roughly
-24–29 working days for one developer.
+25–30 working days for one developer.
 
-**Definition of done (every task):** code + tests written; `pytest` and `ruff` clean; any
+**Definition of done (every task):** code + tests written; balance values only in the balance TOML files (BALANCE_CONFIG); `pytest` and `ruff` clean; any
 doc whose numbers or behavior changed is updated; for UI tasks, checked on Windows 11 or
 flagged "needs Windows check" in the milestone checklist.
 
@@ -44,6 +44,7 @@ but correct on Windows 11.
 | M0.10 | Input: held set, press queue with repeat filter, action map, focus handling | S | `input.py`, `tests/test_input.py` | Tests pass; W11 (partly; no flight yet) |
 | M0.11 | Messages queue and status line | S | `messages.py` | Messages show and expire |
 | M0.12 | Quiet features: pause card, quiet key (card → iconify), auto-pause on real deactivation (60 ms check), always-on-top | S | `screens/pause.py`, `app.py` | W6–W8 |
+| M0.14 | Balance config framework: `tacet/balance/` loader (defaults + override dir + `--balance DIR`), deep merge, typed dataclass schemas with ranges, cross-reference checks, errors with file/line and suggestions, per-domain fingerprints, hot reload API, `--write-balance-config`; `debug` domain; package data in `pyproject.toml` (BALANCE_CONFIG §1–4) | M | `src/tacet/balance/`, `src/tacet/data/balance/debug.toml`, `tests/test_balance_config.py` | Framework tests pass with a sample domain; a one-key override changes only that key; errors name domain, key, file and line |
 | M0.13 | Windows pass: run the checklist, measure timer jitter, decide on `timeBeginPeriod` | S | `docs/checklists/…-M0.md` | W1–W8, W12 recorded; decision noted in DECISIONS.md if timer change is needed |
 
 **Exit demo:** launch on Windows 11 next to Outlook. Dark themed window, menus work,
@@ -75,7 +76,7 @@ quiet key hides it, title screen visible.
 
 | ID | Task | Size | Files | Acceptance |
 |---|---|---|---|---|
-| M2.1 | `Entity`, `ShipClass` table (GAME_DESIGN §7) | S | `sim/entity.py` | Table matches the doc |
+| M2.1 | `Entity`, `ShipClass`; `ships`, `flight` and `system` balance domains (schema + default TOML) | M | `sim/entity.py`, `balance/schema/`, `data/balance/` | Defaults match GAME_DESIGN §3, §4, §7 |
 | M2.2 | Flight model: rate ramping, throttle, max values per class, periodic orthonormalize | M | `sim/flight.py`, `tests/test_flight.py` | Ramp and clamp tests |
 | M2.3 | `Space` setup for a test system: planet, sun, station (rotating), arrival placement (GAME_DESIGN §3) | M | `sim/space.py` | Positions match the spec for a fixed seed |
 | M2.4 | Scenery: stars (streaks, reduced motion), planet outline + equator, sun | M | `render/scenery.py` | Looks right in flight; reduced motion stops streaks |
@@ -92,7 +93,7 @@ quiet key hides it, title screen visible.
 
 | ID | Task | Size | Files | Acceptance |
 |---|---|---|---|---|
-| M3.1 | Station spin, slot frame, safe zone flag | S | `sim/docking.py` | Slot decal rotates with the station |
+| M3.1 | Station spin, slot frame, safe zone flag; `docking` balance domain | S | `sim/docking.py` | Slot decal rotates with the station |
 | M3.2 | `docking.check` → Docked/Scrape/Bump/Crash per GAME_DESIGN §5 | M | `sim/docking.py`, `tests/test_docking.py` | One test per outcome, plus boundary cases |
 | M3.3 | Launch: placement, launch effect (and reduced-motion variant) | S | `sim/docking.py`, `render/scenery.py` | Player exits the slot facing out at speed 12 |
 | M3.4 | Station hub screen with list navigation (keyboard and mouse), shared `table.py` widget | M | `screens/station.py`, `ui/table.py` | Launch works; other entries stubbed |
@@ -111,15 +112,15 @@ The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 |---|---|---|---|---|
 | M4.1 | SplitMix64 + helpers (`uniform`, `randint`, `choice`, `weighted`) | S | `world/rng.py`, `tests/test_rng.py` | Known-vector tests |
 | M4.2 | Names and descriptions: syllable and word tables (original) | S | `world/names.py` | Unique names over 20 seeds |
-| M4.3 | Galaxy generation incl. spacing and connectivity repair; starting system | M | `world/galaxy.py`, `tests/test_galaxy.py` | All galaxy tests |
-| M4.4 | Economy config: default `data/economy.toml` with every ECONOMY value, user override and `--econ-config`, deep merge, strict validation with file and line in errors, fingerprint, `--write-econ-config` (ECONOMY §13) | M | `world/economy/config.py`, `src/tacet/data/economy.toml`, `tests/test_econ_config.py` | Unknown key, wrong type and out-of-range errors name the key; override of one key changes only that key; no economy literals in other economy modules; the TOML ships as package data (`pyproject.toml`) |
+| M4.3 | Galaxy generation incl. spacing and connectivity repair; starting system; `galaxy` balance domain | M | `world/galaxy.py`, `tests/test_galaxy.py` | All galaxy tests |
+| M4.4 | `economy` balance domain: schema and default TOML with every ECONOMY value, cross-reference checks (recipes, events), reload hooks that keep state (ECONOMY §13) | M | `balance/schema/economy.py`, `data/balance/economy.toml`, `tests/test_balance_config.py` | Switches disable their subsystem; reload keeps stock and events; no economy literals in `world/economy/` |
 | M4.4a | Commodity table (loaded from config), recipes, `Cell`, pricing with spread, tariff and clamps, marginal buy/sell (ECONOMY §3–5) | M | `world/economy/commodities.py`, `market.py`, `tests/test_market.py` | Price rises as stock falls; quotes and marginal totals correct; saturation limit |
 | M4.4b | Daily tick: production with input limits, consumption with unmet demand, noise, history, warm-up; derived fields from the galaxy (ECONOMY §2, §5) | M | `world/economy/sim.py`, `tests/test_econ_sim.py` | Chain test passes; deterministic per seed and day |
 | M4.4c | Trade flows: routes, dispatch, shipments in transit, arrival, piracy loss (ECONOMY §6) | M | `world/economy/flows.py`, `tests/test_flows.py` | Gap-halving test; illegal goods never shipped |
 | M4.4d | Events: catalog, triggers, cooldowns, effects, spread, relief deliveries (ECONOMY §7) | M | `world/economy/events.py`, `tests/test_events.py` | Relief test; spread fires at most once; 3–8 active on average |
 | M4.4e | News and memory: bulletin generation with delay, rumors, `price_log` record and best-known queries (ECONOMY §8–9) | M | `world/economy/news.py`, `memory.py`, `tests/test_news.py` | Delay is `ceil(d/7)` days; best-known picks the highest remembered sell price within 7 ly |
-| M4.5 | Equipment table and effects lookup | S | `world/equipment.py` | Table matches the doc |
-| M4.6 | `Commander` + law rules (offenses, fines, decay, status, rank) | M | `world/player.py`, `tests/test_law.py` | Law tests |
+| M4.5 | Equipment table and effects lookup; `equipment` and `start` balance domains | S | `world/equipment.py` | Table matches the doc |
+| M4.6 | `Commander` + law rules (offenses, fines, decay, status, rank); `law`, `ranks` and `travel` balance domains | M | `world/player.py`, `tests/test_law.py` | Law tests |
 | M4.7 | Save/load schema 2 incl. economy state and `price_log`; atomic, `.bad-*` handling, upgrade hook | M | `world/save.py`, `tests/test_save.py` | Save tests; economy round trip gives identical next-day state |
 | M4.8 | Economy balance: 365-day soak over 10 seeds, interaction checks, greedy trader bot (ECONOMY §11) | L | `tests/test_balance.py`, `tests/test_econ_sim.py` | All ECONOMY §11 targets met (tune numbers in ECONOMY.md if not) |
 
@@ -135,7 +136,7 @@ The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 | M4.14 | Status screen | S | `screens/status.py` | Shows all commander fields |
 | M4.15 | Bulletin screen; "Rest one day" on the station hub (berth fee, economy tick) | S | `screens/bulletin.py`, `screens/station.py` | Bulletin shows local shortages and delayed news |
 | M4.16 | Chart knowledge overlay: event markers, `seen Nd ago`, remembered opportunities | M | `screens/chart.py` | Info panel matches `price_log`; stale data is shown with its age |
-| M4.17 | Economy test tools (`--debug`): F9 hot reload, F10 inspector with stock, day and event commands; `econ-sim` CLI writing CSV + target summary (ECONOMY §13) | M | `screens/econ_inspector.py`, `world/economy/cli.py` | Reload keeps state and applies new rates; each inspector command works; `econ-sim --days 30` runs in under 2 s |
+| M4.17 | Test tools (`--debug`): F9 reload of all balance domains, F10 economy inspector with stock, day and event commands; `econ-sim` CLI writing CSV + target summary (ECONOMY §13) | M | `screens/econ_inspector.py`, `world/economy/cli.py` | Reload keeps state and applies new rates; each inspector command works; `econ-sim --days 30` runs in under 2 s |
 
 **Exit demo:** a full trade loop across three systems; quit and continue.
 
@@ -145,13 +146,14 @@ The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 
 | ID | Task | Size | Files | Acceptance |
 |---|---|---|---|---|
-| M5.1 | Lasers: firing, heat and lockout, energy cost, hit test, damage routing, beam drawing | M | `sim/combat.py`, `tests/test_combat.py` | Combat tests |
+| M5.1 | Lasers: firing, heat and lockout, energy cost, hit test, damage routing, beam drawing; `combat` balance domain | M | `sim/combat.py`, `tests/test_combat.py` | Combat tests |
 | M5.2 | Targeting (T), lock-on, missiles with guidance, ECM, missile radar markers and messages | M | `sim/combat.py` | Missile and ECM tests |
-| M5.3 | AI state machine + skill-based aim | L | `sim/ai.py`, `tests/test_ai.py` | Steering and transition tests |
-| M5.4 | Spawner (rates, groups, placement, caps, time-skip interval). Barges are drawn from real shipments to or from this system, and events adjust pirate and police rates | M | `sim/spawner.py`, `tests/test_spawner.py` | Frequency tests; each Barge's cargo matches a shipment |
+| M5.3 | AI state machine + skill-based aim; `ai` balance domain | L | `sim/ai.py`, `tests/test_ai.py` | Steering and transition tests |
+| M5.4 | `spawns` balance domain. Spawner (rates, groups, placement, caps, time-skip interval). Barges are drawn from real shipments to or from this system, and events adjust pirate and police rates | M | `sim/spawner.py`, `tests/test_spawner.py` | Frequency tests; each Barge's cargo matches a shipment |
 | M5.5 | Police and law in flight: safe-zone response, station launching Wardens, hostility rules, bounties, kills. A destroyed Barge removes its shipment; an escorted Barge pays the convoy fee (ECONOMY §6) | M | `sim/space.py`, `world/player.py`, `world/economy/flows.py` | Law tests extended; shipment removal tested; manual check |
 | M5.6 | Destruction: debris, player death → game over | S | `render/scenery.py`, `screens/gameover.py` | Debris capped at 40 segments; death flow works |
 | M5.7 | Soak test and bench with combat scene | S | `tests/test_sim_soak.py` | No NaNs, caps hold; p95 ≤ 20 ms |
+| M5.8 | Combat test tools: F11 flight debug panel, `duel-sim` and `trade-sim` CLIs, `spawn_on_arrival` and cheats from `debug.toml` (BALANCE_CONFIG §4–5) | M | `screens/flight_debug.py`, `tacet/tools/` | `duel-sim --runs 50` runs headless in under 10 s; each panel action works |
 
 **Exit demo:** pirates attack on arrival in a Lawless system; win, collect the bounty, dock.
 

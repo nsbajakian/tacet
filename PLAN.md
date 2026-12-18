@@ -19,6 +19,7 @@ the Python package is `tacet`.
 | [docs/RENDERING.md](docs/RENDERING.md) | 3D conventions, projection, clipping, hidden lines, Canvas pooling, HUD drawing |
 | [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | Mechanics and numbers: flight, combat, AI, galaxy, equipment, ranks |
 | [docs/ECONOMY.md](docs/ECONOMY.md) | The economy simulation: markets, production chains, trade flows, events, news, price memory |
+| [docs/BALANCE_CONFIG.md](docs/BALANCE_CONFIG.md) | Every balance value in editable TOML files; hot reload; debug cheats; headless economy, combat and trade simulators |
 | [docs/DEV_WORKFLOW.md](docs/DEV_WORKFLOW.md) | Session plan: model, effort and prompt per session |
 | [docs/UI_STYLE.md](docs/UI_STYLE.md) | Palette, typography, pixel layout, every screen, menus, controls |
 | [docs/TESTING.md](docs/TESTING.md) | Automated tests, balance tests, Windows manual checklist, performance |

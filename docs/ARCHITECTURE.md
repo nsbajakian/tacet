@@ -13,6 +13,9 @@ elite/
     win32.py                    # DPI, DWM, uxtheme, timers (no-op off Windows)
     theme.py                    # Palette, fonts, colorref(), ttk style
     settings.py                 # Settings dataclass ⇄ settings.json
+    balance/                    # balance config: loader.py, schema/<domain>.py (BALANCE_CONFIG)
+    tools/                      # econ-sim, duel-sim, trade-sim CLIs (headless)
+    data/balance/               # default <domain>.toml files (package data)
     input.py                    # Input: held keys, action map, press queue
     messages.py                 # status-line message queue
     ui/
@@ -178,6 +181,7 @@ class App:
     pools: Pools                # LinePool, OvalPool, TextPool
     input: Input
     settings: Settings
+    balance: Balance            # passed into Space, EconomySim, spawner, AI, screens
     msgs: Messages
     cmdr: Commander | None
     galaxy: Galaxy | None
@@ -292,9 +296,9 @@ Writes go to `save1.json.tmp`, then `os.replace` swaps the file in.
 | `--bench` | Run the scripted performance scene for 20 s, print frame-time stats, exit |
 | `--strict-pixels` | Force `S = 1` |
 | `--data-dir PATH` | Override the save/settings directory (used by tests) |
-| `--econ-config PATH` | Economy override file (ECONOMY §13) |
-| `--write-econ-config` | Write a commented copy of the economy defaults to the data dir, print its path, exit |
-| `econ-sim [opts]` | Subcommand: headless economy run to CSV (ECONOMY §13) |
+| `--balance DIR` | Balance override folder (BALANCE_CONFIG §1) |
+| `--write-balance-config` | Copy commented default balance files to the override folder, print the path, exit |
+| `econ-sim`, `duel-sim`, `trade-sim` | Headless test subcommands (BALANCE_CONFIG §5) |
 
 ## 9. Error handling
 

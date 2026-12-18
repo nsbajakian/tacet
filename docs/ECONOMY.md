@@ -5,8 +5,8 @@ stock that is produced, consumed, shipped and disrupted day by day. The player's
 piracy and deliveries change it, and the changes persist.
 
 All names, recipes, events and numbers are original (ADR-007). They're starting values,
-tuned by the balance tests (§11) and M6.6. Every value is read from the economy
-config file (§13), which you can edit to test effects by hand.
+tuned by the balance tests (§11) and M6.6. Every value is read from the balance
+configuration (§13), which you can edit to test effects by hand.
 
 ## 1. What makes it rich
 
@@ -307,7 +307,6 @@ Interaction checks:
 
 | Module | Contents |
 |---|---|
-| `config.py` | Load defaults + override TOML, deep merge, validation, fingerprint, hot reload (§13) |
 | `commodities.py` | Commodity table, recipes, classes, elasticities |
 | `market.py` | `Cell`, pricing, quotes, marginal buy/sell |
 | `sim.py` | `EconomyState`, `EconomySim.step_day()`, warm-up, derived fields |
@@ -316,34 +315,23 @@ Interaction checks:
 | `news.py` | Bulletin generation, news delay, rumors |
 | `memory.py` | Price log record and lookup, best-known queries |
 
-None of these modules imports tkinter.
+None of these modules imports tkinter. Their values come from `Balance.economy` (§13).
 
-## 13. Configuration file (for tuning and manual testing)
+## 13. Configuration (`economy` balance domain)
 
-Every number, table and switch in this document lives in one TOML file. Nothing in
-`world/economy/` hard-codes an economy value. Python 3.14 reads TOML with the standard
-library `tomllib`, so this adds no dependency.
+Every number, table and switch in this document is the default of the `economy` domain
+of the balance configuration, described in [BALANCE_CONFIG.md](BALANCE_CONFIG.md). The
+defaults live in `src/tacet/data/balance/economy.toml`. Your overrides go in
+`%APPDATA%\Tacet\balance\economy.toml`, listing only the keys you change. Loading,
+validation, hot reload and save fingerprints work as BALANCE_CONFIG §1–2 describes.
+Nothing in `world/economy/` hard-codes an economy value.
 
-### Files and precedence
-
-| Layer | Location | Purpose |
-|---|---|---|
-| Defaults | `src/tacet/data/economy.toml` (package data) | The shipped values documented in this file |
-| User override | `<data dir>/economy.toml`, i.e. `%APPDATA%\Tacet\economy.toml` | Your changes. List **only the keys you change**; it's deep-merged over the defaults |
-| Command line | `--econ-config PATH` | Use another override file (e.g. one per test scenario) |
-
-- `python -m tacet --write-econ-config` writes a fully commented copy of the defaults to
-  the data dir (it won't overwrite an existing file) and prints the path.
-- **Validation:** an unknown key, a wrong type or an out-of-range value stops loading
-  with a message naming the key, the file and the line, plus the valid keys nearby. At
-  startup the game refuses to start with a bad file; on hot reload it keeps the old
-  config and shows the error on the status line.
-- **Fingerprint:** a hash of the effective config is stored in the save. Loading a save
-  made under a different config works, but shows "Economy config changed since this
-  save".
 - **Adding content:** you can add new commodities (up to 16 in total, so the market
   screen still fits) and new events by adding tables. Removing a commodity drops its
   stock from loaded saves; a new one starts at its target.
+- **On hot reload:** targets, rates, multipliers and prices are recomputed. Stock,
+  shipments and active events are kept, and event effects are re-read from the new
+  values.
 
 ### Layout (excerpt; the shipped file covers every key)
 
@@ -422,17 +410,14 @@ days   = [6, 14]
 spread = { chance = 0.3, max = 1 }
 relief = true
 
-[debug]                           # read only when started with --debug
-start_credits = 120
-start_system  = "start"           # or a system name
-force_events  = [ { id = "epidemic", system = "start", days = 10 } ]
+# Forced events and start overrides for testing live in debug.toml (BALANCE_CONFIG §4).
 ```
 
 ### Manual-testing tools (`--debug` only)
 
 | Tool | What it does |
 |---|---|
-| **F9 Reload economy config** | Re-reads the files. Recomputes targets, rates, multipliers and prices; keeps stock, shipments and active events, whose effects are re-read from the new values. Shows "Economy config reloaded" or the validation error |
+| **F9 Reload balance config** | Reloads all balance domains, including this one (see above) |
 | **F10 Economy inspector** (overlay, docked or in flight) | For the current system, lists every cell: stock / T, production and consumption after multipliers, input limit, unmet, mid price, active event. Keys while open: |
 | ↑/↓ | Select a commodity |
 | `+` / `-` | Stock ±10 t |
@@ -440,7 +425,7 @@ force_events  = [ { id = "epidemic", system = "start", days = 10 } ]
 | `N` | Advance one day |
 | `E` | Cycle through events valid here, and force the selected one |
 | `X` | End the active event |
-| **`python -m tacet econ-sim`** | Runs the economy headless, with no window, and writes a CSV: one row per day, system and commodity (stock, price, events) plus a summary of the ECONOMY §11 targets. Options: `--days 365 --seed N --econ-config PATH --out econ.csv --systems 0,17` |
+| **`python -m tacet econ-sim`** | Runs the economy headless, with no window, and writes a CSV: one row per day, system and commodity (stock, price, events) plus a summary of the ECONOMY §11 targets. Options: `--days 365 --seed N --balance DIR --out econ.csv --systems 0,17` |
 
 `econ-sim` and the balance tests use the same loader, so a config file that passes
 `econ-sim` behaves the same in the game.

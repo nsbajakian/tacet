@@ -154,3 +154,24 @@ line items.
 
 **Consequences.** One drawing path for everything. Lists and tables are canvas-drawn,
 so there are no ttk Treeview theming issues.
+
+---
+
+## ADR-011: All balance values in TOML, with typed schemas in code
+
+**Context.** The user wants to tune and test balance by hand without editing code, and
+not only for the economy.
+
+**Decision.** Every balance value lives in per-domain TOML files
+(`src/tacet/data/balance/`). Users override any subset in
+`%APPDATA%\Tacet\balance\` or in a `--balance DIR` scenario folder. Structure, types
+and ranges are defined once as frozen dataclasses in `tacet/balance/schema/`. The loaded
+`Balance` is passed into systems explicitly, never read from a global. Values are read
+with `tomllib` (standard library).
+
+**Consequences.**
+
+- Balance changes need no code edits, and tests run any scenario in isolation.
+- Each balance value is declared in two places: schema and default TOML. A test keeps
+  the defaults in sync with the design tables.
+- Hot reload has to define when each domain takes effect (BALANCE_CONFIG §3).
