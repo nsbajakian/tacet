@@ -12,6 +12,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"tacet {__version__}")
     p.add_argument("--debug", action="store_true", help="fps overlay and debug log")
     p.add_argument("--viewer", action="store_true", help="open the model viewer")
+    p.add_argument("--flight", action="store_true", help="fly the test system (until New game)")
     p.add_argument("--bench", action="store_true", help="run the 20 s performance scene")
     p.add_argument("--profile", action="store_true", help="with --bench: write bench.prof")
     p.add_argument("--seed", type=int, default=None, help="galaxy seed for a new game")

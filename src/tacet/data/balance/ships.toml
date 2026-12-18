@@ -1,0 +1,93 @@
+# Ship classes (GAME_DESIGN §7). `shield` is the capacity of each side (fore and aft).
+# `missiles` is what an NPC carries, or the player's maximum. 20% of pirates are "wanted"
+# with +50% bounty.
+
+[classes.kestrel]
+role          = "player"
+mesh          = "kestrel"
+radius        = 22
+max_speed     = 60
+pitch         = 1.4
+roll          = 2.2
+energy        = 200
+shield        = 100
+laser         = "equipment"
+missiles      = 4
+bounty        = 0
+wanted_chance = 0.0
+wanted_bonus  = 0.5
+
+[classes.moth]
+role          = "pirate"
+mesh          = "moth"
+radius        = 14
+max_speed     = 70
+pitch         = 1.8
+roll          = 2.6
+energy        = 50
+shield        = 30
+laser         = "pulse"
+missiles      = 0
+bounty        = 25
+wanted_chance = 0.2
+wanted_bonus  = 0.5
+
+[classes.hound]
+role          = "pirate"
+mesh          = "hound"
+radius        = 24
+max_speed     = 52
+pitch         = 1.1
+roll          = 1.8
+energy        = 140
+shield        = 60
+laser         = "beam"
+missiles      = 1
+bounty        = 70
+wanted_chance = 0.2
+wanted_bonus  = 0.5
+
+[classes.barge]
+role          = "trader"
+mesh          = "barge"
+radius        = 34
+max_speed     = 34
+pitch         = 0.6
+roll          = 1.0
+energy        = 160
+shield        = 40
+laser         = "none"
+missiles      = 0
+bounty        = 0
+wanted_chance = 0.0
+wanted_bonus  = 0.5
+
+[classes.warden]
+role          = "police"
+mesh          = "warden"
+radius        = 20
+max_speed     = 76
+pitch         = 1.6
+roll          = 2.4
+energy        = 140
+shield        = 80
+laser         = "beam"
+missiles      = 2
+bounty        = 0
+wanted_chance = 0.0
+wanted_bonus  = 0.5
+
+[classes.harrier]
+role          = "hunter"
+mesh          = "harrier"
+radius        = 18
+max_speed     = 66
+pitch         = 1.5
+roll          = 2.3
+energy        = 110
+shield        = 60
+laser         = "beam"
+missiles      = 1
+bounty        = 0
+wanted_chance = 0.0
+wanted_bonus  = 0.5

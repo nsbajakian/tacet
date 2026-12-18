@@ -17,6 +17,7 @@ from typing import Any
 
 from tacet import __version__, theme, win32
 from tacet import settings as settings_mod
+from tacet.balance import BalanceError, load_balance, override_dir
 from tacet.framestats import FrameStats
 from tacet.input import Action, Input, build_key_map
 from tacet.layout import CLIENT_H, CLIENT_W, Layout, compute_layout
@@ -24,6 +25,7 @@ from tacet.messages import Messages
 from tacet.render.pool import Pools
 from tacet.screens.base import ScreenManager
 from tacet.screens.error import ErrorScreen
+from tacet.screens.flight import FlightScreen
 from tacet.screens.pause import PauseScreen
 from tacet.screens.title import TitleScreen
 from tacet.screens.viewer import BenchScreen, ViewerScreen
@@ -66,6 +68,10 @@ class App:
         self.debug: bool = bool(getattr(opts, "debug", False))
         self.data_dir = settings_mod.data_dir(getattr(opts, "data_dir", None))
         self.settings = settings_mod.load(self.data_dir)
+        # A bad balance file stops startup with a specific error (BALANCE_CONFIG §2).
+        self.balance = load_balance(
+            override_dir(self.data_dir, getattr(opts, "balance", None)), debug=self.debug
+        )
         self.palette = theme.PALETTE
         self.msgs = Messages()
         self.input = Input(
@@ -112,6 +118,8 @@ class App:
         self.screens = ScreenManager(self)
         if getattr(opts, "bench", False):
             self.screens.push(BenchScreen())
+        elif getattr(opts, "flight", False):
+            self.screens.push(FlightScreen(getattr(opts, "seed", None)))
         elif getattr(opts, "viewer", False):
             self.screens.push(ViewerScreen())
         else:
@@ -407,4 +415,8 @@ class App:
 
 
 def run(opts: Any) -> int:
-    return App(opts).run()
+    try:
+        return App(opts).run()
+    except BalanceError as e:
+        sys.stderr.write(f"tacet: balance error: {e}\n")
+        return 2

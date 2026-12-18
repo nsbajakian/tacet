@@ -1,0 +1,18 @@
+# Star system layout (GAME_DESIGN §3, §4).
+
+planet_radius    = 8000        # u, the planet sits at the origin
+station_distance = 16000       # u from the planet center, random direction
+station_radius   = 160         # u, hull radius
+station_mesh     = "drum"
+sun_distance     = 120000      # u from the planet, random direction
+sun_radius       = 15000       # u
+arrival_distance = 45000       # u from the station, on the side away from the sun
+safe_zone        = 6000        # u from the station; police defend it
+altitude_warning = 0.1         # x planet radius: warn below this altitude
+
+[sun_heat]
+zone_factor  = 1.3             # x sun radius
+heat_rate    = 10              # cabin heat per second inside the zone
+heat_limit   = 100             # above this, energy drains
+energy_drain = 20              # per second
+cooling_rate = 15              # per second outside the zone

@@ -247,3 +247,64 @@ def test_balance_flag_parses():
     from tacet.__main__ import build_parser
 
     assert build_parser().parse_args(["--balance", "x"]).balance == "x"
+
+
+# --- M2.1: ships, flight, system, docking defaults match GAME_DESIGN §3, §4, §5, §7 ---------
+
+
+def test_ship_defaults_match_game_design_table_7():
+    ships = load_balance().ships.classes
+    # name: (role, radius, max speed, pitch, roll, energy, shield, laser, missiles, bounty)
+    expected = {
+        "kestrel": ("player", 22, 60, 1.4, 2.2, 200, 100, "equipment", 4, 0),
+        "moth": ("pirate", 14, 70, 1.8, 2.6, 50, 30, "pulse", 0, 25),
+        "hound": ("pirate", 24, 52, 1.1, 1.8, 140, 60, "beam", 1, 70),
+        "barge": ("trader", 34, 34, 0.6, 1.0, 160, 40, "none", 0, 0),
+        "warden": ("police", 20, 76, 1.6, 2.4, 140, 80, "beam", 2, 0),
+        "harrier": ("hunter", 18, 66, 1.5, 2.3, 110, 60, "beam", 1, 0),
+    }
+    assert set(ships) == set(expected)
+    for name, row in expected.items():
+        s = ships[name]
+        got = (s.role, s.radius, s.max_speed, s.pitch, s.roll, s.energy, s.shield)
+        assert got + (s.laser, s.missiles, s.bounty) == row, name
+    assert [ships[n].wanted_chance for n in ("moth", "hound", "barge")] == [0.2, 0.2, 0.0]
+    assert ships["moth"].wanted_bonus == 0.5
+
+
+def test_flight_defaults_match_game_design_section_4():
+    f = load_balance().flight
+    assert (f.acceleration, f.braking, f.ramp_up, f.ramp_down) == (30, 45, 0.25, 0.15)
+    assert (f.time_skip_speed, f.npc_yaw_max, f.orthonormalize_every) == (1500, 0.3, 30)
+    assert (f.mass_lock.ship_range, f.mass_lock.station_range) == (5000, 6000)
+    assert f.mass_lock.body_factor == 1.4
+    assert (f.collisions.ship_damage_factor, f.collisions.bounce) == (2, 20)
+
+
+def test_system_and_docking_defaults_match_game_design_sections_3_and_5():
+    b = load_balance()
+    s = b.system
+    assert (s.planet_radius, s.station_distance, s.station_radius) == (8000, 16000, 160)
+    assert (s.sun_distance, s.sun_radius, s.arrival_distance, s.safe_zone) == (
+        120000, 15000, 45000, 6000,
+    )  # fmt: skip
+    assert s.altitude_warning == 0.1
+    h = s.sun_heat
+    assert (h.zone_factor, h.heat_rate, h.heat_limit, h.energy_drain, h.cooling_rate) == (
+        1.3, 10, 100, 20, 15,
+    )  # fmt: skip
+    assert b.docking.station_spin == 0.3
+
+
+def test_unknown_ship_role_is_a_balance_error(tmp_path):
+    (tmp_path / "ships.toml").write_text('[classes.moth]\nrole = "ghost"\n')
+    with pytest.raises(BalanceError, match=r"ships\.classes\.moth\.role.*ghost"):
+        load_balance(tmp_path)
+
+
+def test_ship_stat_override_changes_only_that_key(tmp_path):
+    (tmp_path / "ships.toml").write_text("[classes.moth]\nmax_speed = 80\n")
+    b = load_balance(tmp_path)
+    assert b.ships.classes["moth"].max_speed == 80
+    assert b.ships.classes["moth"].pitch == 1.8
+    assert b.ships.classes["hound"].max_speed == 52

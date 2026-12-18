@@ -1,0 +1,19 @@
+# Flight model (GAME_DESIGN §3, §4). Player and NPC speed limits and turn rates are per
+# class in ships.toml.
+
+acceleration         = 30      # u/s², throttle up
+braking              = 45      # u/s², throttle down
+ramp_up              = 0.25    # s for a turn rate to go from 0 to its maximum while held
+ramp_down            = 0.15    # s for a turn rate to go from its maximum to 0 once released
+time_skip_speed      = 1500    # u/s
+npc_yaw_max          = 0.3     # rad/s, small aiming corrections
+orthonormalize_every = 30      # ticks between Gram-Schmidt passes
+
+[mass_lock]                    # the time-skip drive won't engage
+ship_range    = 5000           # u, any non-station ship this close
+station_range = 6000           # u, the player this close to the station
+body_factor   = 1.4            # x radius of the planet or sun
+
+[collisions]
+ship_damage_factor = 2         # x relative speed, to both ships
+bounce             = 20        # u, the player is pushed back

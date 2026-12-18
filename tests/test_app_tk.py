@@ -488,3 +488,43 @@ def test_viewer_flag_opens_the_model_viewer(tmp_path):
     finally:
         if not a.closed:
             a.quit()
+
+
+def test_flight_flag_opens_the_flight_screen(tmp_path):
+    """M2.5: `--flight` starts in the test system; keys fly the ship and V toggles rear."""
+    from tacet.__main__ import build_parser
+    from tacet.screens.flight import FlightScreen
+
+    opts = build_parser().parse_args(["--flight", "--strict-pixels", "--data-dir", str(tmp_path)])
+    a = make_app(opts)
+    try:
+        assert isinstance(a.screens.top, FlightScreen)
+        pump(a, 4)
+        assert not a.failed
+        a.input.key_press("w")
+        a.input.key_press("Down")
+        pump(a, 12)
+        ship = a.screens.top.space.player
+        assert ship.speed > 0 and ship.pitch_rate > 0
+        a.input.key_release("w")
+        a.input.key_release("Down")
+        a.input.key_press("v")
+        a.input.key_release("v")
+        pump(a, 3)
+        assert a.screens.top.rear and not a.failed
+        assert a.pools.hud_lines.n == 4  # the crosshair
+    finally:
+        if not a.closed:
+            a.quit()
+
+
+def test_bad_balance_file_stops_startup_with_a_specific_error(tmp_path, capsys):
+    from tacet import app as app_mod
+    from tacet.__main__ import build_parser
+
+    (tmp_path / "balance").mkdir()
+    (tmp_path / "balance" / "flight.toml").write_text("acceleration = -5\n")
+    opts = build_parser().parse_args(["--flight", "--data-dir", str(tmp_path)])
+    assert app_mod.run(opts) == 2
+    err = capsys.readouterr().err
+    assert "flight.toml:1" in err and "acceleration" in err

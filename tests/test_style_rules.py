@@ -52,7 +52,13 @@ def layering_violations(root: Path) -> list[str]:
         if rel.split("/")[0] in NO_TK_DIRS or rel in NO_TK_FILES:
             if any(m.split(".")[0] in ("tkinter", "_tkinter") for m in mods):
                 out.append(f"{rel}: imports tkinter")
-        if rel.startswith("sim/") and any(re.match(r"(tacet\.|\.+)?render\b", m) for m in mods):
+        # math3d is the shared base layer (ARCHITECTURE §1): sim may import it.
+        sim_render = [
+            m
+            for m in mods
+            if re.match(r"(tacet\.|\.+)?render\b", m) and not re.search(r"render\.math3d\b", m)
+        ]
+        if rel.startswith("sim/") and sim_render:
             out.append(f"{rel}: sim imports render")
         if rel.startswith("render/") and any(re.match(r"(tacet\.|\.+)?sim\b", m) for m in mods):
             out.append(f"{rel}: render imports sim")
@@ -106,6 +112,7 @@ def test_planted_layering_violations_are_caught(tmp_path):
             "sim/b.py": "from tacet.render import mesh\n",
             "render/c.py": "from ..sim import space\n",
             "render/ok.py": "import math\n",
+            "sim/ok.py": "from tacet.render.math3d import Vec3\n",
         },
     )
     assert len(layering_violations(root)) == 4
