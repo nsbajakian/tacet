@@ -256,13 +256,29 @@ def test_view_menu_draws_check_marks(app):
     app.menu.close()
 
 
-def test_opening_a_menu_pauses_the_sim_and_closing_resumes(app):
+def test_opening_a_menu_pauses_the_sim_and_closing_resumes(app, monkeypatch):
+    # the test runner's terminal may hold the focus: keep the focus-loss check out of it
+    monkeypatch.setattr(app.root, "focus_displayof", lambda: app.root)
     app.menu.open("Game")
     assert app.menu_open
     pump(app, 2)
     assert app.menu_open  # not modal: the loop keeps running with the sim paused
     app.menu.close()
     assert app.menu_open is False
+
+
+def test_configure_closes_the_menu_only_when_the_window_moves(app):
+    from types import SimpleNamespace as NS
+
+    m, root = app.menu, app.root
+    m.open("Game")
+    m._moved(NS(widget=root), root)  # stacking-order change only (Windows sends these)
+    assert m.current == "Game"
+    m._moved(NS(widget=m.labels["View"]), root)  # a child's <Configure>
+    assert m.current == "Game"
+    m._anchor = "1x1+0+0"  # pretend the window has moved since posting
+    m._moved(NS(widget=root), root)
+    assert m.current is None
 
 
 def test_hover_switches_menus_while_open(app):

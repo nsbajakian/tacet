@@ -34,6 +34,7 @@ class MenuStrip(tk.Frame):
         self.app = app
         self.current: str | None = None
         self._alt_pending = False
+        self._anchor = ""  # window geometry when the open menu was posted
         self.labels: dict[str, tk.Label] = {}
         self.menus: dict[str, PopupMenu] = {}
         self._vars: dict[str, tk.BooleanVar] = {}
@@ -143,6 +144,7 @@ class MenuStrip(tk.Frame):
         self._mark_open(name)
         self.app.menu_open = True
         x, y = lab.winfo_rootx(), lab.winfo_rooty() + lab.winfo_height()
+        self._anchor = self.winfo_toplevel().winfo_geometry()
         self.menus[name].post(x, y, keyboard=keyboard)
 
     def close(self) -> None:
@@ -199,7 +201,12 @@ class MenuStrip(tk.Frame):
         top.bind("<Configure>", lambda e: self._moved(e, top), add="+")
 
     def _moved(self, e: tk.Event, top: tk.Misc) -> None:
-        if e.widget is top:  # the window moved or changed size: the menu would float
+        """Close when the window moves or resizes, or the menu would float.
+
+        On Windows, Tk also sends <Configure> when only the stacking order changes, which
+        posting the popup itself does, so compare the geometry instead.
+        """
+        if e.widget is top and self.current and top.winfo_geometry() != self._anchor:
             self.close()
 
     def _alt_key(self, name: str) -> str:
