@@ -172,6 +172,9 @@ correct. In M0, measure frame-time jitter with `--debug`:
   (registered with `atexit` and the window's close handler). This raises system power
   use slightly, so call it only while the game isn't paused.
 
+Decided in M0.13: p95 was 48.1 ms, so the 1 ms timer is on while the game runs
+(ADR-012).
+
 ## 7. Focus and minimize
 
 - **Real deactivation:** `<FocusOut>` also fires when focus moves into our own popup

@@ -175,3 +175,21 @@ with `tomllib` (standard library).
 - Each balance value is declared in two places: schema and default TOML. A test keeps
   the defaults in sync with the design tables.
 - Hot reload has to define when each domain takes effect (BALANCE_CONFIG §3).
+
+---
+
+## ADR-012: 1 ms system timer while the game runs
+
+**Context.** The M0.13 Windows pass (Windows 11, 100% scaling) measured 22.2 fps with
+a 95th-percentile frame interval of 48.1 ms and 0.1 ms of work per frame. Tk's `after`
+is rounded up to the default 15.6 ms system tick, so a 33 ms request lands at about
+47 ms. That fails W12 (≥ 29 fps, p95 ≤ 40 ms) and the threshold in WINDOWS_INTEGRATION §6.
+
+**Decision.** Call `winmm.timeBeginPeriod(1)` (via `win32.timer_period`) when the game
+starts and whenever it resumes. Call `timeEndPeriod(1)` when it pauses (including the
+quiet key and auto-pause) and on exit, with an `atexit` fallback. Calls are always
+paired.
+
+**Consequences.** Frame pacing follows the 33 ms tick. Power use rises slightly while
+the game is running, and not at all while it is paused or minimized behind the pause
+card. No-op off Windows. W12 needs to be measured again on Windows.

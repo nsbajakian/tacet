@@ -331,3 +331,20 @@ def test_view_toggles_persist_across_restarts(tmp_path):
         assert second.menu._vars["auto_pause"].get() is True
     finally:
         second.quit()
+
+
+def test_fine_timer_follows_pause_and_quit(app, monkeypatch):
+    """ADR-012: 1 ms timer while running, released while paused and at exit, calls paired."""
+    from tacet import win32
+
+    calls = []
+    monkeypatch.setattr(win32, "timer_period", lambda on, ms=1: calls.append(on) or True)
+    app._timer_fine = False
+    app.resume()  # not paused: no change
+    app.pause()  # already off: no call
+    app.resume()
+    app.pause()
+    app.resume()
+    app.quit()
+    assert calls == [True, False, True, False]
+    assert not app._timer_fine

@@ -3,6 +3,7 @@
 Startup follows WINDOWS_INTEGRATION §1 so the first visible frame is already dark.
 """
 
+import atexit
 import logging
 import sys
 import time
@@ -110,6 +111,8 @@ class App:
         self.screens.push(TitleScreen())
         self._bind()
         root.attributes("-alpha", 1.0)  # 11
+        self._timer_fine = False
+        self._fine_timer(True)
         self._last = time.perf_counter()
         self._frame_job = root.after(1, self._frame)
 
@@ -204,8 +207,23 @@ class App:
             if job:
                 self.root.after_cancel(job)
         self._frame_job = self._focus_job = None
+        self._fine_timer(False)
         settings_mod.save(self.settings, self.data_dir)
         self.root.destroy()
+
+    def _fine_timer(self, on: bool) -> None:
+        """1 ms system timer while running, so `after(33)` isn't rounded up to 47 ms
+        (WINDOWS_INTEGRATION §6, ADR-012). Released while paused and at exit."""
+        if on == self._timer_fine:
+            return
+        if on:
+            self._timer_fine = win32.timer_period(True)
+            if self._timer_fine:  # paired release even if the window never closes cleanly
+                atexit.register(win32.timer_period, False)
+        else:
+            atexit.unregister(win32.timer_period)
+            win32.timer_period(False)
+            self._timer_fine = False
 
     # -- pause, quiet key, focus -------------------------------------------------------------
 
@@ -213,6 +231,7 @@ class App:
         if self.paused:
             return
         self.paused = True
+        self._fine_timer(False)
         self.input.clear()
         self.screens.push(PauseScreen())
         # Hide pooled items now so the card (and any preview of it) is blank.
@@ -224,6 +243,7 @@ class App:
         if not self.paused:
             return
         self.paused = False
+        self._fine_timer(True)
         self.screens.pop()
         self._acc = 0.0
         self._last = time.perf_counter()
