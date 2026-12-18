@@ -11,6 +11,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="tacet", description="A small, quiet space-trading game.")
     p.add_argument("--version", action="version", version=f"tacet {__version__}")
     p.add_argument("--debug", action="store_true", help="fps overlay and debug log")
+    p.add_argument("--viewer", action="store_true", help="open the model viewer")
     p.add_argument("--seed", type=int, default=None, help="galaxy seed for a new game")
     p.add_argument("--data-dir", default=None, help="override the save/settings directory")
     p.add_argument("--strict-pixels", action="store_true", help="force pixel scale S = 1")

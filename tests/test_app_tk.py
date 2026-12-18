@@ -467,3 +467,24 @@ def test_fine_timer_follows_pause_and_quit(app, monkeypatch):
     app.quit()
     assert calls == [True, False, True, False]
     assert not app._timer_fine
+
+
+def test_viewer_flag_opens_the_model_viewer(tmp_path):
+    """M1.6: `--viewer` starts on the viewer; it draws lines and cycles with the arrows."""
+    from tacet.__main__ import build_parser
+    from tacet.screens.viewer import ViewerScreen
+
+    opts = build_parser().parse_args(["--viewer", "--strict-pixels", "--data-dir", str(tmp_path)])
+    a = make_app(opts)
+    try:
+        assert isinstance(a.screens.top, ViewerScreen)
+        pump(a, 6)
+        assert not a.failed
+        assert a.pools.lines.n == a.screens.top.line_count > 0
+        a.input.key_press("Right")
+        a.input.key_release("Right")
+        pump(a, 3)
+        assert a.screens.top.mesh.name == "moth"
+    finally:
+        if not a.closed:
+            a.quit()

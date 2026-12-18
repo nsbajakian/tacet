@@ -26,6 +26,7 @@ from tacet.screens.base import ScreenManager
 from tacet.screens.error import ErrorScreen
 from tacet.screens.pause import PauseScreen
 from tacet.screens.title import TitleScreen
+from tacet.screens.viewer import ViewerScreen
 from tacet.ui.menubar import MenuStrip
 
 log = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ class App:
         root.attributes("-topmost", self.settings.always_on_top)
         self.pools = Pools(self.canvas)
         self.screens = ScreenManager(self)
-        self.screens.push(TitleScreen())
+        self.screens.push(ViewerScreen() if getattr(opts, "viewer", False) else TitleScreen())
         self._bind()
         root.attributes("-alpha", 1.0)  # 11
         self._timer_fine = False
