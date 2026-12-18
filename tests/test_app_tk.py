@@ -32,8 +32,18 @@ def test_window_and_layout(app):
     app.root.update()
     lay = app.layout
     assert app.S == 1.0
-    assert (lay.width, lay.height) == (400, 368)
-    assert lay.viewport.h == 236 and lay.dashboard.h == 96 and lay.status.h == 16
+    if sys.platform == "win32":
+        # WINDOWS_INTEGRATION §5: the client shrinks so the visible frame fits 400×400
+        # (about 398×368 at 100%); spare height goes to the viewport.
+        from tacet import win32
+
+        outer = win32.outer_size(win32.frame_hwnd(app.root))
+        assert outer and outer[0] <= 400 and outer[1] <= 400
+        assert 380 <= lay.width <= 400 and 340 <= lay.height <= 400
+    else:
+        assert (lay.width, lay.height) == (400, 368)
+    assert lay.dashboard.h == 96 and lay.status.h == 16
+    assert lay.viewport.h == lay.height - 20 - 96 - 16
     assert app.canvas.winfo_height() == lay.canvas.h
     assert float(app.root.attributes("-alpha")) == 1.0
     assert app.root.resizable() == (False, False)
