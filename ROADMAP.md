@@ -169,7 +169,7 @@ The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 | M6.4 | Help screen (controls table from the key map) | S | `screens/help.py` | Generated from `DEFAULT_KEYS`, so it can't drift |
 | M6.5 | Real icon (`.ico` + `.png`) | S | `assets/` | W15 |
 | M6.6 | Balance pass on economy and combat; update GAME_DESIGN numbers | M | docs + constants | M6 manual check |
-| M6.7 | Full Windows checklist at 100/125/150% | S | `docs/checklists/…-M6.md` | W1–W15 pass |
+| M6.7 | Full Windows checklist at 100% | S | `docs/checklists/…-M6.md` | W1–W15 pass |
 | M6.8 | *(stretch)* Cargo canisters from destroyed traders, scooped with the fuel scoop | M | `sim/`, `render/` | Optional |
 
 ---

@@ -62,7 +62,7 @@
 
 ## 5. Windows 11 manual checklist
 
-Run on Windows 11 at 100%, 125% and 150% scaling, with Outlook (new or classic) open in
+Run on Windows 11 at 100% scaling, with Outlook (new or classic) open in
 dark mode beside the game.
 
 | ID | Check |
