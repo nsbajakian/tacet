@@ -11,6 +11,7 @@ tacet/
     __main__.py                 # argparse → app.run(opts)
     app.py                      # App: Tk root, layout, loop, screen manager
     win32.py                    # DPI, DWM, uxtheme, timers (no-op off Windows)
+    layout.py                   # Layout regions from the client size (no Tk)
     theme.py                    # Palette, fonts, colorref(), ttk style
     settings.py                 # Settings dataclass ⇄ settings.json
     balance/                    # balance config: loader.py, schema/<domain>.py (BALANCE_CONFIG)

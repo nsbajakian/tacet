@@ -6,6 +6,10 @@ Everything here uses `ctypes`. Every public function:
 - catches `OSError`/`AttributeError`, logs at debug level, and returns `False` on failure;
 - never raises into the game.
 
+Functions that return a value (`frame_hwnd`, `outer_size`, `fit_outer_size`) give it on
+success and `False` otherwise. `outer_size(hwnd)` returns the visible outer size (DWM
+extended frame bounds) and is logged by `--debug` for check W3.
+
 The code below is a sketch for the implementer. Verify each call on Windows 11 using the
 checklist in [TESTING.md](TESTING.md) §5.
 
@@ -52,8 +56,9 @@ def enable_dpi_awareness() -> bool:
         return False
 ```
 
-Scale factor: `S = root.winfo_fpixels("1i") / 96`. This works on every platform and
-reflects the awareness we set. Round layout values with `round(v * S)`. Tk's font
+Scale factor: `S = root.winfo_fpixels("1i") / 96`, snapped to quarter steps (100, 125,
+150, 175 %) with a minimum of 1; `--strict-pixels` forces 1. This works on every platform
+(Tk on macOS also reports about 96) and reflects the awareness we set. Round layout values with `round(v * S)`. Tk's font
 scaling (points → pixels) adjusts automatically once the process is DPI-aware.
 
 ## 3. Dark title bar (DWM)
