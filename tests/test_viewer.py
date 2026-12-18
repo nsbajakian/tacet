@@ -10,7 +10,8 @@ from tacet.layout import Rect
 from tacet.render import models
 from tacet.render.camera import Camera
 from tacet.render.math3d import Mat3, Vec3
-from tacet.screens.viewer import ViewerScreen, draw_mesh
+from tacet.render.wire import WireRenderer
+from tacet.screens.viewer import BENCH_SCENE, BenchScreen, ViewerScreen
 
 VP = Rect(0, 20, 400, 256)
 
@@ -29,6 +30,12 @@ class Text:
 
     def text(self, x, y, s, color, font, anchor="nw"):
         self.drawn.append(s)
+
+
+def draw_mesh(lines, cam, vp, mesh, ori, pos, color, decals=()):
+    w = WireRenderer(cam, vp)
+    w.begin(Vec3(), Mat3())
+    return w.draw(lines, mesh, pos, ori, color, decals)
 
 
 def orientations(n=8):
@@ -185,3 +192,21 @@ def test_back_returns_to_title_and_clears_hint():
     assert isinstance(replaced[0], TitleScreen)
     v.exit()
     assert app.context_text == ""
+
+
+def test_bench_scene_fits_budget_and_reports():
+    v, app, *_ = make_viewer()
+    app.stats = SimpleNamespace(log=None, work_ms=0.0)
+    app.root = SimpleNamespace(after_idle=lambda f: None)
+    app.bench_report = ""
+    app.quit = lambda: None
+    b = BenchScreen(seconds=1.0)
+    b.enter(app)
+    assert len(BENCH_SCENE) == 7  # drum + 6 ships
+    for _ in range(40):
+        b.update(1 / 30)
+        app.pools.lines.drawn.clear()
+        b.draw()
+        app.stats.log.append(0.004)
+    assert b.done and b.wire.max_lines <= 300
+    assert "p95" in app.bench_report and "max lines" in app.bench_report

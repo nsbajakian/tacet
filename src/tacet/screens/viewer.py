@@ -4,19 +4,19 @@
 turns on its own so every side comes into view. The top line shows the model name, the
 bottom line the mesh line count and the frame work time.
 
-`draw_mesh` is a stand-in for `WireRenderer` (M1.5): the same back-face edge selection
-(ADR-008) and clipping, for one mesh in front of a fixed camera.
+Drawing goes through `WireRenderer` (M1.5). `BenchScreen` (M1.7, `--bench`) renders a
+static scene (the station and 6 ships) for 20 s and reports frame times and line counts.
 """
 
 from collections.abc import Sequence
 from typing import Any
 
 from tacet.input import Action
-from tacet.layout import Rect
-from tacet.render.camera import NEAR, Camera, clip_near, clip_rect
+from tacet.render.camera import NEAR, Camera
 from tacet.render.math3d import Mat3, Vec3
 from tacet.render.mesh import Mesh
-from tacet.render.models import DECALS, MODELS
+from tacet.render.models import BARGE, DRUM, HARRIER, HOUND, KESTREL, MODELS, MOTH, WARDEN
+from tacet.render.wire import WireRenderer
 from tacet.screens.title import TitleScreen
 
 YAW_RATE = 0.6  # rad/s
@@ -26,52 +26,6 @@ FILL = 0.35  # starting projected radius as a fraction of the shorter viewport s
 MAX_DIST = 12.0  # farthest distance, as a multiple of the starting distance
 MARGIN = 6  # px at S = 1
 HINT = "←/→ model   W/S distance   Esc back"
-
-
-def draw_mesh(
-    lines: Any,
-    cam: Camera,
-    vp: Rect,
-    mesh: Mesh,
-    ori: Mat3,
-    pos: Vec3,
-    color: str,
-    decals: Sequence[tuple[int, Sequence[Vec3]]] = (),
-) -> int:
-    """Draw the visible edges of `mesh` at camera-space `pos`; return the line count.
-
-    An edge is drawn if at least one of its two faces faces the camera (ADR-008). A
-    decal loop is drawn while its face does.
-    """
-    pts = [ori.to_world(v) + pos for v in mesh.verts]
-    facing = [
-        ori.to_world(n).dot(pts[face[0]]) < 0.0
-        for face, n in zip(mesh.faces, mesh.normals, strict=True)
-    ]
-    count = 0
-    for a, b, fa, fb in mesh.edges:
-        if facing[fa] or facing[fb]:
-            count += _segment(lines, cam, vp, pts[a], pts[b], color)
-    for face, loop in decals:
-        if facing[face]:
-            cps = [ori.to_world(v) + pos for v in loop]
-            for i, p in enumerate(cps):
-                count += _segment(lines, cam, vp, p, cps[(i + 1) % len(cps)], color)
-    return count
-
-
-def _segment(lines: Any, cam: Camera, vp: Rect, a: Vec3, b: Vec3, color: str) -> int:
-    seg = clip_near(a, b)
-    if seg is None:
-        return 0
-    x0, y0 = cam.project(seg[0])
-    x1, y1 = cam.project(seg[1])
-    clipped = clip_rect(x0, y0, x1, y1, cam.width, cam.height)
-    if clipped is None:
-        return 0
-    x0, y0, x1, y1 = clipped
-    lines.line(vp.x0 + x0, vp.y0 + y0, vp.x0 + x1, vp.y0 + y1, color)
-    return 1
 
 
 class ViewerScreen:
@@ -84,6 +38,7 @@ class ViewerScreen:
         self.ori = Mat3()
         self.dist = 0.0
         self.cam: Camera | None = None
+        self.wire: WireRenderer | None = None
         self.line_count = 0
 
     @property
@@ -94,6 +49,7 @@ class ViewerScreen:
         self.app = app
         vp = app.layout.viewport
         self.cam = Camera(vp.w, vp.h)
+        self.wire = WireRenderer(self.cam, vp)
         app.context_text = HINT
         self._select(kw.get("index", 0))
 
@@ -142,17 +98,101 @@ class ViewerScreen:
     def draw(self) -> None:
         app = self.app
         p, s, pools, vp = app.palette, app.S, app.pools, app.layout.viewport
-        assert self.cam is not None
+        assert self.cam is not None and self.wire is not None
         if (self.cam.width, self.cam.height) != (vp.w, vp.h):
             self.cam.resize(vp.w, vp.h)
+            self.wire.vp = vp
         mesh = self.mesh
-        self.line_count = draw_mesh(
-            pools.lines, self.cam, vp, mesh, self.ori, Vec3(0.0, 0.0, self.dist), p.wire,
-            DECALS.get(mesh.name, ()),
-        )  # fmt: skip
+        self.wire.begin(Vec3(), Mat3())
+        self.line_count = self.wire.draw(
+            pools.lines, mesh, Vec3(0.0, 0.0, self.dist), self.ori, p.wire
+        )
         m = round(MARGIN * s)
         title = f"{mesh.name}   {self.index + 1}/{len(self.models)}"
         pools.text.text(vp.x0 + m, vp.y0 + m, title, p.text, app.font_mono, "nw")
         ms = app.stats.work_ms
         info = f"L:{self.line_count}   {ms:.1f} ms   d {self.dist:.0f}"
         pools.text.text(vp.x0 + m, vp.y1 - m, info, p.dim, app.font_mono, "sw")
+
+
+BENCH_SECONDS = 20.0
+# (mesh, position, yaw rate rad/s) for the bench scene: the station and 6 ships.
+BENCH_SCENE: tuple[tuple[Mesh, Vec3, float], ...] = (
+    (DRUM, Vec3(120.0, 20.0, 800.0), 0.2),
+    (KESTREL, Vec3(-30.0, -10.0, 90.0), 0.5),
+    (MOTH, Vec3(25.0, 8.0, 120.0), -0.7),
+    (HOUND, Vec3(-60.0, 15.0, 200.0), 0.4),
+    (BARGE, Vec3(70.0, -12.0, 260.0), -0.3),
+    (WARDEN, Vec3(0.0, 25.0, 150.0), 0.8),
+    (HARRIER, Vec3(-100.0, 0.0, 340.0), -0.6),
+)
+
+
+class BenchScreen:
+    """`--bench`: a static scene for `BENCH_SECONDS`, then print stats and quit."""
+
+    paused_by_focus = False
+
+    def __init__(self, seconds: float = BENCH_SECONDS) -> None:
+        self.app: Any = None
+        self.seconds = seconds
+        self.elapsed = 0.0
+        self.done = False
+        self.cam: Camera | None = None
+        self.wire: WireRenderer | None = None
+        self.oris = [Mat3() for _ in BENCH_SCENE]
+        self.work: list[float] = []  # seconds of work per frame
+
+    def enter(self, app: Any, **kw: Any) -> None:
+        self.app = app
+        vp = app.layout.viewport
+        self.cam = Camera(vp.w, vp.h)
+        self.wire = WireRenderer(self.cam, vp)
+        app.stats.log = self.work
+        app.context_text = "benchmark"
+
+    def exit(self) -> None:
+        self.app.stats.log = None
+        self.app.context_text = ""
+
+    def on_action(self, a: Action) -> None:
+        if a is Action.BACK:
+            self.finish()
+
+    def update(self, dt: float) -> None:
+        for (_, _, rate), ori in zip(BENCH_SCENE, self.oris, strict=True):
+            ori.yaw(rate * dt)
+            ori.orthonormalize()
+        self.elapsed += dt
+        if self.elapsed >= self.seconds:
+            self.finish()
+
+    def finish(self) -> None:
+        if not self.done:
+            self.done = True
+            self.app.bench_report = self.report()
+            self.app.root.after_idle(self.app.quit)
+
+    def report(self) -> str:
+        ms = sorted(1000 * w for w in self.work)
+        if not ms:
+            return "bench: no frames"
+        p95 = ms[min(len(ms) - 1, int(0.95 * len(ms)))]
+        assert self.wire is not None
+        return (
+            f"bench: {len(ms)} frames, avg {sum(ms) / len(ms):.2f} ms, p95 {p95:.2f} ms, "
+            f"max {ms[-1]:.2f} ms, max lines {self.wire.max_lines} "
+            f"(budget {self.wire.budget} lines, p95 ≤ 20 ms)"
+        )
+
+    def draw(self) -> None:
+        app = self.app
+        pools, vp = app.pools, app.layout.viewport
+        assert self.cam is not None and self.wire is not None
+        if (self.cam.width, self.cam.height) != (vp.w, vp.h):
+            self.cam.resize(vp.w, vp.h)
+            self.wire.vp = vp
+        self.wire.begin(Vec3(), Mat3())
+        for (mesh, pos, _), ori in zip(BENCH_SCENE, self.oris, strict=True):
+            self.wire.draw(pools.lines, mesh, pos, ori, app.palette.wire)
+        self.wire.max_lines = max(self.wire.max_lines, self.wire.lines)

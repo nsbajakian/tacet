@@ -7,3 +7,4 @@ dist/
 build/
 *.spec
 *.egg-info/
+bench.prof

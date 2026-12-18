@@ -7,10 +7,13 @@ class FrameStats:
     def __init__(self, window: int = 300) -> None:
         self.intervals: deque[float] = deque(maxlen=window)  # seconds between frames
         self.work: deque[float] = deque(maxlen=window)  # seconds spent in a frame
+        self.log: list[float] | None = None  # when set, every frame's work time is appended
 
     def record(self, interval: float, work: float) -> None:
         self.intervals.append(interval)
         self.work.append(work)
+        if self.log is not None:
+            self.log.append(work)
 
     @property
     def fps(self) -> float:

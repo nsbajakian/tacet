@@ -26,7 +26,7 @@ from tacet.screens.base import ScreenManager
 from tacet.screens.error import ErrorScreen
 from tacet.screens.pause import PauseScreen
 from tacet.screens.title import TitleScreen
-from tacet.screens.viewer import ViewerScreen
+from tacet.screens.viewer import BenchScreen, ViewerScreen
 from tacet.ui.menubar import MenuStrip
 
 log = logging.getLogger(__name__)
@@ -77,6 +77,7 @@ class App:
         self.failed = False
         self.closed = False
         self.context_text = ""  # status line text when there is no message
+        self.bench_report = ""  # set by the bench screen; printed when the loop ends
         self.docked = False  # Save is enabled only while docked
         self.commands: dict[str, Callable[[], None] | None] = {
             "new": None,  # M4.x
@@ -109,7 +110,12 @@ class App:
         root.attributes("-topmost", self.settings.always_on_top)
         self.pools = Pools(self.canvas)
         self.screens = ScreenManager(self)
-        self.screens.push(ViewerScreen() if getattr(opts, "viewer", False) else TitleScreen())
+        if getattr(opts, "bench", False):
+            self.screens.push(BenchScreen())
+        elif getattr(opts, "viewer", False):
+            self.screens.push(ViewerScreen())
+        else:
+            self.screens.push(TitleScreen())
         self._bind()
         root.attributes("-alpha", 1.0)  # 11
         self._timer_fine = False
@@ -385,7 +391,18 @@ class App:
     # -- run -------------------------------------------------------------------------------
 
     def run(self) -> int:
+        prof = None
+        if getattr(self.opts, "profile", False):
+            import cProfile
+
+            prof = cProfile.Profile()
+            prof.enable()
         self.root.mainloop()
+        if prof:
+            prof.disable()
+            prof.dump_stats("bench.prof")
+        if self.bench_report:
+            sys.stdout.write(self.bench_report + "\n")
         return 0
 
 
