@@ -19,14 +19,31 @@ theming. No terminal fallback mode.
 
 ---
 
-## ADR-002: Standard library only at runtime
+## ADR-002: Minimal runtime dependencies (pip packages allowed)
 
-**Context.** A small, easy-to-run game. numpy would speed up the math, but at this scale
-(≤ 10 models, ≤ 300 lines per frame) pure Python is fast enough.
+**Context.** Any pip-installable package may be used. Each dependency still costs
+install steps, startup time and packaging size, so a package is added only where it
+clearly beats a few lines of our own code.
 
-**Decision.** No runtime dependencies. Dev-only: `pytest`, `ruff`, `pyinstaller`.
+**Decision.**
 
-**Consequences.** The 3D math is hand-written and must stay lean. Measure in M1.
+- **Runtime:** `platformdirs` only, for the correct per-OS save and settings folders.
+- **Dev:** `pytest`, `hypothesis` (property tests for math and clipping), `ruff`,
+  `pyinstaller` (M7).
+- **Considered and not adopted:**
+  - `numpy`: slower than plain Python for single 3-vectors, and the frame budget is
+    small (≤ 10 models, ≤ 300 lines). It stays the first fallback if the M1 bench misses
+    its budget.
+  - `pywinstyles` and `darkdetect`: the window-styling calls are about 60 lines of
+    `ctypes`, and owning them gives full control over call order and caption colors.
+    `pywinstyles` stays a fallback if the `ctypes` route proves unreliable.
+  - `customtkinter` and `sv-ttk`: everything is drawn on the Canvas (ADR-010), so a
+    widget theme adds weight without benefit.
+  - `pygame` / SDL: we'd lose tkinter's simple native window and gain nothing a
+    wireframe game needs.
+
+**Consequences.** The 3D math is hand-written and must stay lean; measure it in M1.
+Adding any other runtime dependency needs a new ADR.
 
 ---
 

@@ -17,7 +17,9 @@ the Python package is `tacet`.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, interfaces, game loop, state, data flow, save format |
 | [docs/WINDOWS_INTEGRATION.md](docs/WINDOWS_INTEGRATION.md) | DPI, dark title bar, dark menus, window sizing, timers: exact Win32 calls |
 | [docs/RENDERING.md](docs/RENDERING.md) | 3D conventions, projection, clipping, hidden lines, Canvas pooling, HUD drawing |
-| [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | Mechanics and numbers: flight, combat, AI, galaxy, economy, equipment, ranks |
+| [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | Mechanics and numbers: flight, combat, AI, galaxy, equipment, ranks |
+| [docs/ECONOMY.md](docs/ECONOMY.md) | The economy simulation: markets, production chains, trade flows, events, news, price memory |
+| [docs/DEV_WORKFLOW.md](docs/DEV_WORKFLOW.md) | Session plan: model, effort and prompt per session |
 | [docs/UI_STYLE.md](docs/UI_STYLE.md) | Palette, typography, pixel layout, every screen, menus, controls |
 | [docs/TESTING.md](docs/TESTING.md) | Automated tests, balance tests, Windows manual checklist, performance |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records (why each choice was made) |
@@ -30,13 +32,14 @@ the Python package is `tacet`.
    instant pause-and-hide key.
 3. **Complete but minimal:** flight, docking, trading, hyperspace, combat, upgrades and
    saves, with nothing beyond that in v1.
-4. **Simple to run:** Python 3.14 standard library only. `pyw -3.14 -m tacet` and it runs.
+4. **Simple to run:** Python 3.14 plus one small pip package (`platformdirs`).
+   `pip install .` then `tacet`, and it runs.
 
 ## 2. Constraints and assumptions
 
 | Item | Decision |
 |---|---|
-| Language | Python 3.14, standard library only at runtime. `pytest`, `ruff` and `pyinstaller` are dev-only |
+| Language | Python 3.14. Any pip package is allowed, but the runtime uses only `platformdirs` ([ADR-002](docs/DECISIONS.md)). Dev-only: `pytest`, `hypothesis`, `ruff`, `pyinstaller` |
 | Platform | Windows 11 (22H2+) is the target. Windows 10 works with a plain dark title bar. macOS works for development: Win32 calls become no-ops |
 | UI toolkit | tkinter (Tk 8.6 or 9.0); no curses ([ADR-001](docs/DECISIONS.md)) |
 | Window | Outer window ≤ 400×400 at 100% scaling (≤ 400·S at scale S), not resizable |
@@ -70,8 +73,12 @@ the Python package is `tacet`.
 - **Flight:** arcade pitch/roll/throttle model, a time-skip drive that is disabled near
   other ships, a planet, a sun and an orbital station per system.
 - **Docking:** a rotating drum station with a slot. Manual docking, or buy a docking computer.
-- **Trade:** 13 original commodities with economy-driven prices and daily drift; a 20 t
-  hold that can be extended.
+- **Economy:** a living day-by-day simulation ([ECONOMY.md](docs/ECONOMY.md)). It has
+  stock-driven prices, production chains, NPC trade flows tied to the Barges you see
+  in flight, events (blights, strikes, epidemics, booms, conflicts), station bulletins
+  with delayed news, and remembered prices. Your trades, piracy and relief deliveries
+  change it, and the changes persist. 13 original commodities; a 20 t hold that can be
+  extended.
 - **Hyperspace:** fuel-limited jumps (7 ly max) chosen on a chart.
 - **Combat:** lasers with heat, homing missiles and ECM, fore/aft shields fed by an energy
   bank. Five NPC roles: trader, light pirate, heavy pirate, police, bounty hunter.

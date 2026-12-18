@@ -209,61 +209,34 @@ present at a time (excluding the station). New ships appear 4,000–6,000 u away
 | Type | Probability per check (`g` = government 0–7) | Group |
 |---|---|---|
 | Pirate | `0.30 − 0.035·g` | 1–3 Moths, or 1 Hound + 0–1 Moth |
-| Trader | `0.20` | 1 Barge |
+| Trader | `0.20` | 1 Barge, carrying a real shipment to or from this system (ECONOMY §6) |
 | Police | `0.04 + 0.03·g` (doubled in the safe zone) | 1–2 Wardens |
 | Hunter | 0.02 (Clean), 0.05 (Offender), 0.15 (Fugitive) | 1 Harrier |
 
 During time-skip, checks run every 3 s instead, so long cruises still see traffic.
 
-## 10. Economy (`world/economy.py`)
+## 10. Economy (`world/economy/`)
 
-### Commodities
+The economy is a day-by-day simulation, fully specified in [ECONOMY.md](ECONOMY.md).
+In summary:
 
-| id | Name | Base cr/t | Volatility | Produced by | Consumed by | Class |
-|---|---|---|---|---|---|---|
-| grain | Grain | 6 | 0.10 | Agrarian | Extraction, Industrial, Service | staple |
-| water | Water ice | 4 | 0.10 | Extraction | Agrarian, Refinery | staple |
-| textiles | Textiles | 11 | 0.10 | Agrarian | Service, High-Tech | goods |
-| polymers | Polymers | 18 | 0.12 | Refinery | Industrial, High-Tech | goods |
-| alloys | Alloys | 26 | 0.12 | Refinery | Industrial, Extraction | goods |
-| parts | Machine parts | 40 | 0.12 | Industrial | Extraction, Agrarian, Refinery | goods |
-| fuelcells | Fuel cells | 22 | 0.20 | Refinery | Agrarian, Service | goods |
-| rare | Rare earths | 55 | 0.25 | Extraction | High-Tech, Industrial | goods |
-| electronics | Electronics | 72 | 0.15 | High-Tech | Industrial, Service, Agrarian | luxury |
-| medicine | Medicine | 48 | 0.15 | High-Tech | Extraction, Agrarian | luxury |
-| art | Art & antiques | 120 | 0.30 | Service | High-Tech | luxury |
-| arms | Restricted arms | 90 | 0.30 | Industrial | (government ≤ 1 pays +50%) | illegal |
-| stims | Neural stims | 70 | 0.40 | High-Tech | Service | illegal |
+- Every market holds **stock**, and its **price follows scarcity** relative to an
+  equilibrium. Buying and selling move the stock one tonne at a time, so large trades
+  have diminishing returns, and their effects **persist**.
+- **Production chains:** factories consume inputs (for example, Machine parts need Alloys
+  and Polymers). A missing input halts output and the shortage cascades.
+- **NPC trade flows** ship goods along price gaps, with travel time, so easy routes close.
+  In-flight Barges are those shipments: piracy (yours or theirs) changes prices.
+- **Events** (blight, strikes, epidemics, booms, conflicts and more) shift supply and
+  demand for days. Delivering relief goods shortens them.
+- **Station bulletins** report shortages, surpluses, halted factories and distant events
+  (late, with distance). The game **remembers prices you've seen**, with their age, for
+  planning on the chart and market screens.
+- Time advances one day per jump, or with **Rest one day** at a station (2 cr).
 
-### Prices
-
-```
-buy_price(c, s, day) = round(c.base
-                             × (1 + E(c, s.economy))     # producer −0.35, consumer +0.35, else 0
-                             × (1 + Wm(c, s.wealth))     # see below
-                             × (1 + c.vol × n))          # n ∈ [−1, 1] from SplitMix64(seed, s.idx, day, c.idx)
-sell_price = floor(buy_price × 0.92)
-```
-
-`Wm` (wealth modifier): luxury goods −10% in Poor systems and +10% in Rich ones; staples
-+10% in Poor and −5% in Rich; 0 otherwise.
-
-**Supply (tonnes available):** producer 20–60, neutral 6–24, consumer 0–8. Illegal goods
-can be bought only where government ≤ 2. Selling them where government ≥ 3 adds 2 legal
-points per tonne.
-
-**Market memory:** buying or selling during a visit changes the quantity, and the price
-by ±1% per 5 t traded (capped at ±15%). The changes are saved for the current system
-and day and reset when the day changes.
-
-**Units and capacity:** everything is in tonnes. The hold is 20 t (35 t with the
-extended hold).
-
-**Balance targets** (checked by `tests/test_balance.py`):
-
-- For every system, the best trade to a neighbor within 7 ly yields 15–60% margin on the
-  buy price.
-- From the starting system with 120 cr, at least one profitable first trade exists.
+Units are tonnes. The hold is 20 t (35 t with the extended hold). Illegal goods can be
+bought only where government ≤ 2. Selling them where government ≥ 3 adds 2 legal points
+per tonne (4 during a crackdown).
 
 ## 11. Equipment (`world/equipment.py`)
 
@@ -289,7 +262,7 @@ starting system on day 1.
   message if the player is mass-locked when it reaches zero.
 - On a successful jump:
   - fuel −= distance;
-  - day += 1;
+  - day += 1, and the economy advances one day (ECONOMY §2);
   - legal points −= 3 (floor 0);
   - a new `Space` is created for the target system;
   - the player arrives at the arrival point (§3) with the jump effect.
@@ -341,4 +314,6 @@ save" (autosaved at the last dock) or "Title". There's no insurance in v1.
 - "Bounty: 25 cr"
 - "Fined 75 cr"
 - "Insufficient fuel"
+- "Market saturated"
+- "Convoy fee: 40 cr" (escorted Barge docked)
 - "Hold full" (`warn`)

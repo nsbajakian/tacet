@@ -2,7 +2,7 @@
 
 ## 1. Tooling
 
-- `pytest` and `ruff` are installed via the `dev` dependency group
+- `pytest`, `hypothesis` and `ruff` are installed via the `dev` dependency group
   (`pip install --group dev`).
 - Commands:
   - `pytest` runs all automated tests; they're headless and need no Tk.
@@ -15,14 +15,18 @@
 
 | File | Covers | Key cases |
 |---|---|---|
-| `test_math3d.py` | Vec3/Mat3 | Rotation signs (pitch up gives fwd.y > 0; roll right gives right.y < 0; yaw right gives fwd.x > 0); orthonormality after 10,000 random rotations + orthonormalize; to_local/to_world round trip |
-| `test_camera.py` | projection, clipping | Center maps to viewport center; near-plane clip of crossing, fully-behind and fully-in segments; Liang–Barsky corner and degenerate cases; frustum culling of spheres |
+| `test_math3d.py` | Vec3/Mat3 (with `hypothesis` property tests) | Rotation signs (pitch up gives fwd.y > 0; roll right gives right.y < 0; yaw right gives fwd.x > 0); orthonormality after 10,000 random rotations + orthonormalize; to_local/to_world round trip |
+| `test_camera.py` | projection, clipping (with `hypothesis`: clipped endpoints always inside the viewport) | Center maps to viewport center; near-plane clip of crossing, fully-behind and fully-in segments; Liang–Barsky corner and degenerate cases; frustum culling of spheres |
 | `test_mesh.py` | every mesh in `models.py` | Closed manifold, planar faces, outward normals, convex, ≤ 16 vertices / ≤ 40 edges; radius correct |
 | `test_wire.py` | hidden-line selection | Canister seen face-on shows exactly 4 edges; corner-on shows 9; behind-camera shows 0 |
 | `test_rng.py` | SplitMix64 | Known first outputs for seed 0 and 1; `uniform` and `randint` bounds |
 | `test_galaxy.py` | generator | Same seed gives an identical galaxy (snapshot hash of all fields); names unique; min spacing ≥ 2.5 ly; 7 ly graph connected; starting system meets the criteria; attribute distributions within ±8% of the weights (over 20 seeds) |
-| `test_economy.py` | prices | Producer < neutral < consumer for each commodity in a fixed system; sell < buy; illegal goods buyable only where government ≤ 2; market memory caps at ±15% |
-| `test_balance.py` | economy balance | GAME_DESIGN §10 targets over 10 seeds; time to afford a beam laser with a greedy trader bot is 10–30 in-game jumps |
+| `test_market.py` | pricing and trading | Price strictly decreasing in stock until the clamps; sell < buy; spread widens when scarce; tariff by government; marginal total equals the sum of per-tonne quotes; saturation cap; illegal goods buyable only where government ≤ 2 |
+| `test_econ_sim.py` | daily tick | Determinism (same seed and actions give an identical state hash); stocks within `[0, 4T]`; production limited by inputs (chain test); unmet demand recorded; warm-up runs 30 days; `hypothesis`: random trades never break invariants |
+| `test_flows.py` | trade flows | Shipments arrive on the computed day; piracy loss by government; illegal goods never shipped; artificial gap halves within 5 days |
+| `test_events.py` | events | Triggers respect type and cooldown; effects applied and removed; spread at most once; relief shortens and gives goodwill |
+| `test_news.py` | bulletin and memory | News delay `ceil(d/7)`; shortage, surplus and halt notices; best-known lookup by age and range |
+| `test_balance.py` | economy balance | ECONOMY §11 targets (365-day soak over 10 seeds, saturation, chain, relief, flows, start); a greedy trader bot affords a beam laser in 10–30 in-game days |
 | `test_flight.py` | flight model | Rate ramps; speed clamps; time-skip disabled by mass lock; planet collision |
 | `test_docking.py` | `docking.check` | Each outcome: dock, scrape (roll off by 15°), bump, crash; docking computer docks within 60 s of sim time from 5 start poses |
 | `test_combat.py` | lasers, shields, missiles | Hit/miss geometry; fore/aft routing; overflow to energy; heat lockout and recovery; missile hits a stationary target; ECM clears missiles |
@@ -50,7 +54,7 @@
 | M1 | Viewer: each model looks right from all angles; no lines poke through; LOD dot at distance |
 | M2 | Fly arrival → station in about a minute using time-skip; radar and compass agree with what's on screen |
 | M3 | Manual docking succeeds within 3 attempts after some practice; scrape and crash feel fair |
-| M4 | Complete 5 trades across 3 systems; save, quit, load, and get the same state |
+| M4 | Complete 5 trades across 3 systems; watch a price fall as you sell; follow a bulletin shortage to profit; save, quit, load, and get the same state |
 | M5 | Beat a single Moth with a pulse laser; lose to a group of 3 if careless; police respond in the safe zone |
 | M6 | One hour of play from a new game reaches at least Apprentice and buys a beam laser |
 

@@ -39,7 +39,8 @@ elite/
       rng.py                    # SplitMix64
       names.py                  # syllable tables, name/description generator
       galaxy.py                 # Galaxy, StarSystem
-      economy.py                # Commodity table, Market
+      economy/                  # simulation, see ECONOMY.md §12
+        commodities.py  market.py  sim.py  flows.py  events.py  news.py  memory.py
       equipment.py              # Equipment table, effects
       player.py                 # Commander (player career state)
       save.py                   # load/save, schema upgrades
@@ -145,6 +146,7 @@ class Commander:
     fuel: float                 # light years
     cargo: dict[str, int]       # commodity id → tonnes
     cargo_paid: dict[str, int]  # avg purchase price, for profit hints
+    price_log: dict[int, PriceSnapshot]  # remembered prices per system (ECONOMY §9)
     equipment: set[str]
     laser: str                 # "pulse" | "beam" | "lance"
     missiles: int
@@ -245,7 +247,8 @@ status line shows the newest unexpired message; when there's none, it shows cont
 
 ## 7. Persistence
 
-Paths come from `settings.data_dir()`:
+Paths come from `settings.data_dir()`, which wraps
+`platformdirs.user_data_dir("Tacet", appauthor=False, roaming=True)`:
 
 | OS | Directory |
 |---|---|
@@ -256,22 +259,25 @@ Paths come from `settings.data_dir()`:
 Files: `settings.json`, `save1.json` (single slot in v1), `tacet.log` (only with
 `--debug`).
 
-Save format (schema 1):
+Save format (schema 2; the `economy` block is specified in ECONOMY §10):
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "saved_at": "2026-12-17T12:00:00Z",
   "commander": {
     "name": "Commander", "credits": 120, "fuel": 7.0,
     "cargo": {"grain": 4}, "cargo_paid": {"grain": 6},
     "equipment": ["missile_rack"], "laser": "pulse", "missiles": 3,
-    "legal": 0, "kills": 0, "system": 17, "day": 1, "seed": 20261217
-  }
+    "legal": 0, "kills": 0, "system": 17, "day": 1, "seed": 20261217,
+    "price_log": {}
+  },
+  "economy": { "day": 31, "stock": [], "history": [], "events": [], "cooldown": {}, "shipments": [] }
 }
 ```
 
-The galaxy isn't saved, because it's regenerated from the seed. The game saves only
+The galaxy isn't saved, because it's regenerated from the seed. The economy state is saved,
+because player actions change it. The game saves only
 while docked; autosave runs on every dock and the Save menu is enabled only while docked.
 Writes go to `save1.json.tmp`, then `os.replace` swaps the file in.
 

@@ -20,7 +20,8 @@ python.org installer includes it.
 
 ## Rules
 
-- **Standard library only** at runtime. Dev tools go in dependency groups.
+- **Runtime dependencies:** `platformdirs` only. Adding another needs an ADR in
+  `docs/DECISIONS.md` (see ADR-002). Dev tools go in dependency groups.
 - **Colors** come from `theme.py` tokens; no hex literals anywhere else (a test enforces it).
 - **Layering:** `world/`, `sim/`, `render/math3d.py`, `render/camera.py` and
   `render/mesh.py` never import tkinter. `sim` and `render` don't import each other;
@@ -41,6 +42,6 @@ python.org installer includes it.
 
 `docs/ARCHITECTURE.md` (modules, interfaces, loop, save format),
 `docs/WINDOWS_INTEGRATION.md` (DWM/DPI calls), `docs/RENDERING.md` (3D math, pools),
-`docs/GAME_DESIGN.md` (mechanics and numbers), `docs/UI_STYLE.md` (palette, layout,
+`docs/GAME_DESIGN.md` (mechanics and numbers), `docs/ECONOMY.md` (economy simulation), `docs/UI_STYLE.md` (palette, layout,
 screens, controls), `docs/TESTING.md` (tests and the Windows checklist),
-`docs/DECISIONS.md` (ADRs).
+`docs/DECISIONS.md` (ADRs), `docs/DEV_WORKFLOW.md` (model, effort and prompt per session).

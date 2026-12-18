@@ -4,7 +4,7 @@ Eight milestones, each ending in something playable or visible. Task IDs (`M2.4`
 used in branch names, commits and checklists.
 
 **Sizes:** **S** ≤ 2 h · **M** about half a day · **L** 1–2 days. The total is roughly
-20–25 working days for one developer.
+24–29 working days for one developer.
 
 **Definition of done (every task):** code + tests written; `pytest` and `ruff` clean; any
 doc whose numbers or behavior changed is updated; for UI tasks, checked on Windows 11 or
@@ -32,12 +32,12 @@ but correct on Windows 11.
 
 | ID | Task | Size | Files | Acceptance |
 |---|---|---|---|---|
-| M0.1 | Scaffold: `pyproject.toml` (`requires-python >= 3.14`, gui-script `tacet`, `dev` group: pytest, ruff), `src/` layout, ruff and pytest config, `__main__` with argparse (`--version`, `--debug`, `--seed`, `--data-dir`, `--strict-pixels`) | S | `pyproject.toml`, `src/tacet/__init__.py`, `__main__.py` | `pip install -e . --group dev` works; `python -m tacet --version` prints; `pytest` and `ruff` run clean |
+| M0.1 | Scaffold: `pyproject.toml` (`requires-python >= 3.14`, runtime dependency `platformdirs`, gui-script `tacet`, `dev` group: pytest, hypothesis, ruff), `src/` layout, ruff and pytest config, `__main__` with argparse (`--version`, `--debug`, `--seed`, `--data-dir`, `--strict-pixels`) | S | `pyproject.toml`, `src/tacet/__init__.py`, `__main__.py` | `pip install -e . --group dev` works; `python -m tacet --version` prints; `pytest` and `ruff` run clean |
 | M0.2 | Theme: `Palette` dataclass, `colorref()`, font resolution, menu colors | S | `theme.py`, `tests/test_theme.py` | Contrast and saturation tests pass; `colorref("#6f8fae") == 0xAE8F6F` |
 | M0.3 | Style-rule test (no hex outside theme, layering rules, no print) | S | `tests/test_style_rules.py` | Fails on a planted violation, passes otherwise |
 | M0.4 | `win32.py`: DPI awareness, `frame_hwnd`, `apply_dark_frame`, `enable_dark_menus`, `fit_outer_size` (using DWM extended frame bounds), `refresh_frame`, `timer_period` helpers. All no-op off Windows | M | `win32.py` | Import and call all on macOS: no errors, all return `False`. Windows: W1–W3 pass |
 | M0.5 | App window: startup order from WINDOWS_INTEGRATION §1 (alpha 0 → theme → alpha 1), fixed size, icon placeholder, scale factor `S`, layout regions computed from the client size | M | `app.py`, `assets/` | W1–W3, W15 (placeholder icon OK) |
-| M0.6 | Settings: dataclass, load/save JSON atomically, data-dir resolution | S | `settings.py`, `tests/test_save.py` (settings part) | Round trip; corrupt file falls back to defaults |
+| M0.6 | Settings: dataclass, load/save JSON atomically, data-dir resolution via `platformdirs` | S | `settings.py`, `tests/test_save.py` (settings part) | Round trip; corrupt file falls back to defaults |
 | M0.7 | Menu strip: labels, hover, popups with dark colors, View toggles bound to settings, Alt-key handling, pause while open | M | `ui/menubar.py` | W4, W5; toggles persist across restarts |
 | M0.8 | Canvas pools (lines, ovals, text) with begin/end frame | M | `render/pool.py` | Tk smoke test draws 300 lines for 100 frames; item count stays constant |
 | M0.9 | Loop and screen manager: fixed 30 Hz step, accumulator, stack, error card. Title screen placeholder (wordmark + menu list) | M | `app.py`, `screens/base.py`, `screens/title.py` | Title shows; `--debug` overlay shows fps and frame ms; a raised exception shows the error card |
@@ -103,29 +103,37 @@ quiet key hides it, title screen visible.
 
 ---
 
-## M4a: Galaxy and economy, pure logic (≈ 3 days, parallel with M1–M3)
+## M4a: Galaxy and economy simulation, pure logic (≈ 5 days, parallel with M1–M3)
+
+The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 
 | ID | Task | Size | Files | Acceptance |
 |---|---|---|---|---|
 | M4.1 | SplitMix64 + helpers (`uniform`, `randint`, `choice`, `weighted`) | S | `world/rng.py`, `tests/test_rng.py` | Known-vector tests |
 | M4.2 | Names and descriptions: syllable and word tables (original) | S | `world/names.py` | Unique names over 20 seeds |
 | M4.3 | Galaxy generation incl. spacing and connectivity repair; starting system | M | `world/galaxy.py`, `tests/test_galaxy.py` | All galaxy tests |
-| M4.4 | Commodities, price and supply formulas, market memory | M | `world/economy.py`, `tests/test_economy.py` | All economy tests |
+| M4.4a | Commodity table, recipes, `Cell`, pricing with spread, tariff and clamps, marginal buy/sell (ECONOMY §3–5) | M | `world/economy/commodities.py`, `market.py`, `tests/test_market.py` | Price rises as stock falls; quotes and marginal totals correct; saturation limit |
+| M4.4b | Daily tick: production with input limits, consumption with unmet demand, noise, history, warm-up; derived fields from the galaxy (ECONOMY §2, §5) | M | `world/economy/sim.py`, `tests/test_econ_sim.py` | Chain test passes; deterministic per seed and day |
+| M4.4c | Trade flows: routes, dispatch, shipments in transit, arrival, piracy loss (ECONOMY §6) | M | `world/economy/flows.py`, `tests/test_flows.py` | Gap-halving test; illegal goods never shipped |
+| M4.4d | Events: catalog, triggers, cooldowns, effects, spread, relief deliveries (ECONOMY §7) | M | `world/economy/events.py`, `tests/test_events.py` | Relief test; spread fires at most once; 3–8 active on average |
+| M4.4e | News and memory: bulletin generation with delay, rumors, `price_log` record and best-known queries (ECONOMY §8–9) | M | `world/economy/news.py`, `memory.py`, `tests/test_news.py` | Delay is `ceil(d/7)` days; best-known picks the highest remembered sell price within 7 ly |
 | M4.5 | Equipment table and effects lookup | S | `world/equipment.py` | Table matches the doc |
 | M4.6 | `Commander` + law rules (offenses, fines, decay, status, rank) | M | `world/player.py`, `tests/test_law.py` | Law tests |
-| M4.7 | Save/load schema 1, atomic, `.bad-*` handling, upgrade hook | S | `world/save.py`, `tests/test_save.py` | Save tests |
-| M4.8 | Balance test + greedy trader bot | M | `tests/test_balance.py` | Balance targets met (tune §10 numbers if not) |
+| M4.7 | Save/load schema 2 incl. economy state and `price_log`; atomic, `.bad-*` handling, upgrade hook | M | `world/save.py`, `tests/test_save.py` | Save tests; economy round trip gives identical next-day state |
+| M4.8 | Economy balance: 365-day soak over 10 seeds, interaction checks, greedy trader bot (ECONOMY §11) | L | `tests/test_balance.py`, `tests/test_econ_sim.py` | All ECONOMY §11 targets met (tune numbers in ECONOMY.md if not) |
 
-## M4b: Trade UI, hyperspace, saves in the app (≈ 3 days)
+## M4b: Trade UI, hyperspace, saves in the app (≈ 4 days)
 
 | ID | Task | Size | Files | Acceptance |
 |---|---|---|---|---|
-| M4.9 | Market screen (buy/sell, quantities, profit hints, illegal marker; read-only in flight) | M | `screens/market.py` | Manual trade works; hold and credit limits enforced |
+| M4.9 | Market screen: stock bars, trend arrows, sparkline, best-known line, marginal quote preview, buy/sell, illegal marker; read-only in flight; records `price_log` | L | `screens/market.py` | Manual trade works; prices move as you trade; limits enforced |
 | M4.10 | Chart screen (galaxy view, zoom, directional cursor, info panel, set target) | L | `screens/chart.py` | Directional selection feels predictable; range circle correct |
-| M4.11 | Hyperspace: countdown, checks, jump effect, new `Space`, day and legal updates | M | `sim/space.py`, `screens/flight.py` | Jump consumes fuel and arrives correctly |
+| M4.11 | Hyperspace: countdown, checks, jump effect, new `Space`, day and legal updates, economy `step_day` during the effect | M | `sim/space.py`, `screens/flight.py` | Jump consumes fuel and arrives correctly |
 | M4.12 | Fuel purchase on the station screen | S | `screens/station.py` | Refuel to 7.0 ly with cost shown |
 | M4.13 | New game / Continue / Save wiring, autosave on dock, game-over → load | M | `app.py`, `screens/title.py`, `screens/gameover.py` | Round trip in the app; M4 manual check |
 | M4.14 | Status screen | S | `screens/status.py` | Shows all commander fields |
+| M4.15 | Bulletin screen; "Rest one day" on the station hub (berth fee, economy tick) | S | `screens/bulletin.py`, `screens/station.py` | Bulletin shows local shortages and delayed news |
+| M4.16 | Chart knowledge overlay: event markers, `seen Nd ago`, remembered opportunities | M | `screens/chart.py` | Info panel matches `price_log`; stale data is shown with its age |
 
 **Exit demo:** a full trade loop across three systems; quit and continue.
 
@@ -138,8 +146,8 @@ quiet key hides it, title screen visible.
 | M5.1 | Lasers: firing, heat and lockout, energy cost, hit test, damage routing, beam drawing | M | `sim/combat.py`, `tests/test_combat.py` | Combat tests |
 | M5.2 | Targeting (T), lock-on, missiles with guidance, ECM, missile radar markers and messages | M | `sim/combat.py` | Missile and ECM tests |
 | M5.3 | AI state machine + skill-based aim | L | `sim/ai.py`, `tests/test_ai.py` | Steering and transition tests |
-| M5.4 | Spawner (rates, groups, placement, caps, time-skip interval) | M | `sim/spawner.py`, `tests/test_spawner.py` | Frequency tests |
-| M5.5 | Police and law in flight: safe-zone response, station launching Wardens, hostility rules, bounties, kills | M | `sim/space.py`, `world/player.py` | Law tests extended; manual check |
+| M5.4 | Spawner (rates, groups, placement, caps, time-skip interval). Barges are drawn from real shipments to or from this system, and events adjust pirate and police rates | M | `sim/spawner.py`, `tests/test_spawner.py` | Frequency tests; each Barge's cargo matches a shipment |
+| M5.5 | Police and law in flight: safe-zone response, station launching Wardens, hostility rules, bounties, kills. A destroyed Barge removes its shipment; an escorted Barge pays the convoy fee (ECONOMY §6) | M | `sim/space.py`, `world/player.py`, `world/economy/flows.py` | Law tests extended; shipment removal tested; manual check |
 | M5.6 | Destruction: debris, player death → game over | S | `render/scenery.py`, `screens/gameover.py` | Debris capped at 40 segments; death flow works |
 | M5.7 | Soak test and bench with combat scene | S | `tests/test_sim_soak.py` | No NaNs, caps hold; p95 ≤ 20 ms |
 
@@ -180,10 +188,10 @@ quiet key hides it, title screen visible.
 | Title-bar color attributes behave differently across Win11 builds | M0.4 | M0.13 on the user's PC | Dark mode attribute only |
 | `wm_frame()` doesn't return the wrapper before first map | M0.5 | M0.5 | `GetParent(winfo_id())` after `update()` |
 | Timer jitter makes motion uneven | M0.13 | `--debug` p95 | `timeBeginPeriod(1)` while unpaused |
-| Canvas too slow at 300 lines | M1.7 | Bench | Lower the line budget; stricter LOD; 25 Hz render |
+| Canvas too slow at 300 lines | M1.7 | Bench | Profile first; then batch transforms with `numpy` (new ADR); lower the line budget; stricter LOD; 25 Hz render |
 | Menu popups look light on some builds | M0.7 | W4 | Replace popups with canvas-drawn menus |
 | Docking too hard or too easy | M3.6 | Playtest | Tune tolerances; docking computer cheaper |
-| Economy degenerate (one dominant route) | M4.8 | Balance test | Tune producer/consumer tables and volatility |
+| Economy degenerate (one dominant route) or unstable (runaway shortages or gluts) | M4.8 | 365-day soak and interaction tests | Tune elasticity, flow rate `k`, event odds and recipe ratios in ECONOMY.md |
 | Scope creep | all | Milestone exit demos | Defer to the "after v1" list |
 
 ## After v1 (not planned)

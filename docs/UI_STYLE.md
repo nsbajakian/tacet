@@ -148,9 +148,11 @@ the selected row with a `▸` in `accent` and a `surface` background. Esc goes b
  ────────────────────────────────────────────────
   ▸ Launch
     Market
+    Bulletin
     Outfitting
     Chart
     Status
+    Rest one day (2 cr)
     Save
  ────────────────────────────────────────────────
  Credits 1,204   Fuel 6.2 ly   Legal Clean
@@ -159,19 +161,32 @@ the selected row with a `▸` in `accent` and a `surface` background. Esc goes b
 ### Market (F3; read-only in flight)
 
 ```
- MARKET · Varesh                     Hold 12/20 t
- Commodity          Buy  Sell  Avail  Held
- ▸Grain               8     7     14     4
-  Water ice           5     4      2     ·
-  Textiles           12    11     20     ·
+ MARKET · Varesh · Day 14            Hold 12/20 t
+ Commodity        Buy  Sell  Stock     Held
+ ▸Grain             8     7  ▃ 14 ▼      4
+  Water ice         5     4  ▁  2 ▲      ·
+  Textiles         12    11  ▅ 20 ·      ·
   …                                              (13 rows)
  ────────────────────────────────────────────────
- Credits 1,204   Paid 6/t   ←/→ qty 1   Enter buy  Del sell
+ Grain  ▁▂▂▃▅▆▆▇  Best known: Ostrin 14 · 3d
+ Buy 10 t = 87 cr (avg 8.7)       Paid 6/t
+ Credits 1,204    ←/→ qty   Enter buy   Del sell
 ```
 
 - Illegal goods have a `danger` dot after the name.
 - Held goods show a profit hint: sell price minus average paid, in `ok` or `danger`.
 - ←/→ sets the quantity (1, 5, 10, max). Enter buys; Delete or Backspace sells.
+- Stock shows a 0–2T bar plus tonnes. The trend arrow compares mid price with yesterday
+  (`▲` in `warn`, `▼` in `ok`, `·` in `dim`).
+- The detail line for the selected commodity shows an 8-day sparkline (`dim`) and the
+  best remembered sell price within 7 ly, with its age (ECONOMY §9).
+- The quote line previews the marginal total before you confirm (ECONOMY §4).
+
+### Bulletin
+
+Up to 10 one-line items, newest first: shortages, surpluses, halted production, event
+news and rumors (ECONOMY §8). Text uses the `text` token; system names use `accent`;
+shortage words use `warn`. Read-only; Esc goes back.
 
 ### Outfitting
 
@@ -194,6 +209,10 @@ not available here) or blank. Enter buys.
 - Z toggles a 4× zoom centered on the current system.
 - Arrow keys move to the nearest system within a 45° cone in that direction.
 - The jump target, once set, is drawn as a small `accent` diamond.
+- Systems with a known event show a `!` in `warn` beside the dot.
+- The info panel adds `seen Nd ago` (or `never`), plus up to 3 remembered trade
+  opportunities from the current system, in profit per tonne with their age
+  (ECONOMY §9).
 
 ### Status (F4)
 
