@@ -1,6 +1,6 @@
-# elite
+# Tacet
 
-A small, quiet wireframe space-trading game (working title *Tacet*) for Windows 11,
+A small, quiet wireframe space-trading game for Windows 11,
 written in Python 3.14 with tkinter.
 
 Status: planning. Nothing is implemented yet.

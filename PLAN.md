@@ -1,12 +1,12 @@
-# Plan: a small, quiet space-trading game (repo `elite`)
+# Plan: Tacet, a small, quiet space-trading game
 
 A minimal, keyboard-driven, wireframe 3D space trading and combat game in the spirit of
 the original 1984 *Elite* (the game *Elite Dangerous* descends from): fly between star
 systems, trade, fight, dock. It runs in a 400×400 window on Windows 11, uses dark mode
 throughout, and its muted colors sit unobtrusively next to Outlook in dark mode.
 
-**Working title:** *Tacet* (a musical term for "silent"). The repo/folder stays `elite`;
-the Python package is `tacet`.
+**Name:** *Tacet* (a musical term for "silent"). The repo, folder and Python package
+are all `tacet`.
 
 ## Document map
 

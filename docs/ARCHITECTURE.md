@@ -3,7 +3,7 @@
 ## 1. Repository layout
 
 ```
-elite/
+tacet/
   PLAN.md  ROADMAP.md  README.md  CLAUDE.md  pyproject.toml  .gitignore
   docs/                         # planning and design documents
   src/tacet/
