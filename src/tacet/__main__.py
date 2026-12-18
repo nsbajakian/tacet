@@ -14,11 +14,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=None, help="galaxy seed for a new game")
     p.add_argument("--data-dir", default=None, help="override the save/settings directory")
     p.add_argument("--strict-pixels", action="store_true", help="force pixel scale S = 1")
+    p.add_argument("--balance", metavar="DIR", default=None, help="balance override folder")
+    p.add_argument(
+        "--write-balance-config",
+        action="store_true",
+        help="copy the default balance files, commented out, into the override folder",
+    )
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     opts = build_parser().parse_args(argv)
+    if opts.write_balance_config:
+        from tacet.balance import override_dir, write_balance_config
+        from tacet.settings import data_dir
+
+        target = override_dir(data_dir(opts.data_dir), opts.balance)
+        write_balance_config(target)
+        sys.stdout.write(f"{target}\n")
+        return 0
     try:
         from tacet import app
     except ImportError:
