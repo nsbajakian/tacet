@@ -29,6 +29,9 @@ python.org installer includes it.
 - **Win32:** all calls live in `win32.py`, are no-ops off Windows, and never raise.
 - **Original content only** (ADR-007): never copy names, meshes, tables, text or
   algorithms from Elite, Oolite or other games. Invent new ones.
+- **Economy values** live only in `src/tacet/data/economy.toml` (loaded by
+  `world/economy/config.py`); `docs/ECONOMY.md` documents the defaults. Never hard-code
+  them elsewhere.
 - **Design numbers** live in `docs/GAME_DESIGN.md`. When code changes a number,
   update the doc in the same commit.
 - **Determinism:** generated content uses `world/rng.py` (SplitMix64), not `random`.

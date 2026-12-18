@@ -112,7 +112,8 @@ The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 | M4.1 | SplitMix64 + helpers (`uniform`, `randint`, `choice`, `weighted`) | S | `world/rng.py`, `tests/test_rng.py` | Known-vector tests |
 | M4.2 | Names and descriptions: syllable and word tables (original) | S | `world/names.py` | Unique names over 20 seeds |
 | M4.3 | Galaxy generation incl. spacing and connectivity repair; starting system | M | `world/galaxy.py`, `tests/test_galaxy.py` | All galaxy tests |
-| M4.4a | Commodity table, recipes, `Cell`, pricing with spread, tariff and clamps, marginal buy/sell (ECONOMY §3–5) | M | `world/economy/commodities.py`, `market.py`, `tests/test_market.py` | Price rises as stock falls; quotes and marginal totals correct; saturation limit |
+| M4.4 | Economy config: default `data/economy.toml` with every ECONOMY value, user override and `--econ-config`, deep merge, strict validation with file and line in errors, fingerprint, `--write-econ-config` (ECONOMY §13) | M | `world/economy/config.py`, `src/tacet/data/economy.toml`, `tests/test_econ_config.py` | Unknown key, wrong type and out-of-range errors name the key; override of one key changes only that key; no economy literals in other economy modules; the TOML ships as package data (`pyproject.toml`) |
+| M4.4a | Commodity table (loaded from config), recipes, `Cell`, pricing with spread, tariff and clamps, marginal buy/sell (ECONOMY §3–5) | M | `world/economy/commodities.py`, `market.py`, `tests/test_market.py` | Price rises as stock falls; quotes and marginal totals correct; saturation limit |
 | M4.4b | Daily tick: production with input limits, consumption with unmet demand, noise, history, warm-up; derived fields from the galaxy (ECONOMY §2, §5) | M | `world/economy/sim.py`, `tests/test_econ_sim.py` | Chain test passes; deterministic per seed and day |
 | M4.4c | Trade flows: routes, dispatch, shipments in transit, arrival, piracy loss (ECONOMY §6) | M | `world/economy/flows.py`, `tests/test_flows.py` | Gap-halving test; illegal goods never shipped |
 | M4.4d | Events: catalog, triggers, cooldowns, effects, spread, relief deliveries (ECONOMY §7) | M | `world/economy/events.py`, `tests/test_events.py` | Relief test; spread fires at most once; 3–8 active on average |
@@ -134,6 +135,7 @@ The economy spec is [docs/ECONOMY.md](docs/ECONOMY.md).
 | M4.14 | Status screen | S | `screens/status.py` | Shows all commander fields |
 | M4.15 | Bulletin screen; "Rest one day" on the station hub (berth fee, economy tick) | S | `screens/bulletin.py`, `screens/station.py` | Bulletin shows local shortages and delayed news |
 | M4.16 | Chart knowledge overlay: event markers, `seen Nd ago`, remembered opportunities | M | `screens/chart.py` | Info panel matches `price_log`; stale data is shown with its age |
+| M4.17 | Economy test tools (`--debug`): F9 hot reload, F10 inspector with stock, day and event commands; `econ-sim` CLI writing CSV + target summary (ECONOMY §13) | M | `screens/econ_inspector.py`, `world/economy/cli.py` | Reload keeps state and applies new rates; each inspector command works; `econ-sim --days 30` runs in under 2 s |
 
 **Exit demo:** a full trade loop across three systems; quit and continue.
 

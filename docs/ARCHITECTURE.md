@@ -292,6 +292,9 @@ Writes go to `save1.json.tmp`, then `os.replace` swaps the file in.
 | `--bench` | Run the scripted performance scene for 20 s, print frame-time stats, exit |
 | `--strict-pixels` | Force `S = 1` |
 | `--data-dir PATH` | Override the save/settings directory (used by tests) |
+| `--econ-config PATH` | Economy override file (ECONOMY §13) |
+| `--write-econ-config` | Write a commented copy of the economy defaults to the data dir, print its path, exit |
+| `econ-sim [opts]` | Subcommand: headless economy run to CSV (ECONOMY §13) |
 
 ## 9. Error handling
 

@@ -42,13 +42,13 @@ and Win32 code that must be right the first time. Never use `xhigh` or `max` her
 | S6 | M1.4, M1.6: original meshes, model viewer | Sonnet 5.5 | high | RENDERING §6; DECISIONS ADR-007, ADR-008 | If mesh validation keeps failing: Opus 5.5 medium |
 | S7 | M1.5, M1.7: wire renderer, bench | Sonnet 5.5 | medium | RENDERING §3–5, §7; TESTING §6 | |
 | S8 | M4.1–M4.3: rng, names, galaxy | Sonnet 5.5 | medium | GAME_DESIGN §2; DECISIONS ADR-006 | Can run before M2 |
-| S9a | M4.4a–M4.4c: market pricing, daily tick with production chains, trade flows | Sonnet 5.5 | high | ECONOMY §2–6, §12 | The core of the economy; tests first |
+| S9a | M4.4, M4.4a–M4.4c: economy config file, market pricing, daily tick with production chains, trade flows | Sonnet 5.5 | high | ECONOMY §2–6, §12, §13 | The core of the economy; tests first |
 | S9b | M4.4d–M4.4e, M4.5–M4.7: events, news and price memory, equipment, commander and law, save schema 2 | Sonnet 5.5 | medium | ECONOMY §7–10; GAME_DESIGN §11, §13, §14; ARCHITECTURE §7 | |
 | S10 | M4.8: economy soak, interaction checks and tuning | Opus 5.5 | medium | ECONOMY §3, §5–7, §11; TESTING §2 (economy rows) | Tunes numbers in ECONOMY.md |
 | S11 | M2.1–M2.5: entity, flight, space, scenery, flight screen | Sonnet 5.5 | medium | GAME_DESIGN §3, §4, §7; RENDERING §8 | |
 | S12 | M2.6–M2.8: HUD and radar, time-skip, collisions | Sonnet 5.5 | high | UI_STYLE §4; RENDERING §9; GAME_DESIGN §3, §4 | |
 | S13 | M3.1–M3.6: docking, launch, station hub, docking computer | Sonnet 5.5 | high | GAME_DESIGN §5, §8 (steering); UI_STYLE §5 Station | |
-| S14 | M4.9–M4.16: market, chart with knowledge overlay, hyperspace, saves in the app, status, bulletin, rest | Sonnet 5.5 | medium | UI_STYLE §5; GAME_DESIGN §12; ECONOMY §4, §8–9; ARCHITECTURE §4, §7 | Large: split at M4.12 if the session runs long |
+| S14 | M4.9–M4.17: market, chart with knowledge overlay, hyperspace, saves in the app, status, bulletin, rest, economy test tools | Sonnet 5.5 | medium | UI_STYLE §5; GAME_DESIGN §12; ECONOMY §4, §8–9; ARCHITECTURE §4, §7 | Large: split at M4.12 if the session runs long |
 | S15 | M5.1–M5.2: lasers, targeting, missiles, ECM | Sonnet 5.5 | medium | GAME_DESIGN §6 | |
 | S16 | M5.3–M5.4: AI state machine, spawner | Sonnet 5.5 | high | GAME_DESIGN §8, §9 | |
 | S17 | M5.5–M5.7: police and law in flight, Barge shipments and convoy fee, destruction, soak test | Sonnet 5.5 | medium | GAME_DESIGN §13, §15; ECONOMY §6; RENDERING §8 (debris) | |
