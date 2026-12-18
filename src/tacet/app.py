@@ -259,7 +259,7 @@ class App:
             return
         self.input.clear()
         if self._focus_job is None:
-            # FocusOut also fires when focus moves into our own popup menus: check 60 ms later.
+            # FocusOut also fires when focus moves into our own popup menu: check 60 ms later.
             self._focus_job = self.root.after(FOCUS_CHECK_MS, self._check_deactivated)
 
     def _check_deactivated(self) -> None:
@@ -268,6 +268,8 @@ class App:
             lost = self.root.focus_displayof() is None
         except tk.TclError, KeyError:
             lost = True
+        if lost and self.menu_open:
+            self.menu.close()  # menus are not modal: close them when the app loses focus
         if (
             lost
             and not self.paused
@@ -280,6 +282,8 @@ class App:
     # -- input and the loop --------------------------------------------------------------------
 
     def _on_key_press(self, event: tk.Event) -> None:
+        if self.menu.current and self.menu.handle_key(event.keysym):
+            return  # used by the open menu
         self.input.key_press(event.keysym, ctrl=bool(event.state & CTRL))
 
     def _dispatch(self, a: Action) -> None:

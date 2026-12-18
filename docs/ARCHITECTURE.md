@@ -22,6 +22,7 @@ tacet/
     framestats.py               # rolling fps, frame ms and p95 for --debug
     ui/
       menubar.py                # MenuStrip (custom dark menu strip)
+      popup.py                  # PopupMenu: self-drawn dropdown (ADR-013)
       hud.py                    # Dashboard: bars, radar, compass, readouts
       table.py                  # canvas-drawn list/table with keyboard cursor
     render/

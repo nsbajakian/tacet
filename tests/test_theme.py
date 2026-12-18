@@ -38,13 +38,6 @@ def test_tokens_are_the_spec_ten():
     ]  # fmt: skip
 
 
-def test_menu_colors():
-    m = theme.menu_colors()
-    assert m["bg"] == PALETTE.surface and m["activebackground"] == PALETTE.line
-    assert m["disabledforeground"] == PALETTE.dim and m["selectcolor"] == PALETTE.text
-    assert (m["relief"], m["borderwidth"], m["activeborderwidth"]) == ("flat", 0, 0)
-
-
 def test_font_resolution():
     f = resolve_fonts(["Consolas", "Segoe UI"], "win32")
     assert (f.mono.family, f.mono.size) == ("Consolas", 9)

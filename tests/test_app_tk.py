@@ -215,36 +215,124 @@ def test_menu_strip_structure_and_states(app):
     assert m.context.cget("text") == "Varesh · Day 14"
 
 
-def test_menu_colors_follow_the_theme(app):
-    game = app.menu.menus["Game"]
-    p = app.palette
-    assert (str(game.cget("bg")), str(game.cget("fg"))) == (p.surface, p.text)
-    assert str(game.cget("activebackground")) == p.line
+def entry_texts(menu):
+    return [
+        menu.canvas.itemcget(i, "text")
+        for i in menu.canvas.find_all()
+        if menu.canvas.type(i) == "text"
+    ]
 
 
-def test_opening_a_menu_pauses_the_sim_and_closing_resumes(app, monkeypatch):
-    seen = []
-    monkeypatch.setattr(app.menu.menus["Game"], "tk_popup", lambda x, y: seen.append(app.menu_open))
+def test_popup_is_self_drawn_in_theme_colors(app):
+    """ADR-013: no tk.Menu, so Windows draws no light frame around the popup."""
+    m, p = app.menu, app.palette
+    game = m.menus["Game"]
+    m.open("Game")
+    app.root.update()
+    assert game.posted and app.menu_open and m.current == "Game"
+    assert game.top.overrideredirect()
+    assert str(game.top.cget("bg")) == p.line  # the 1 px border
+    assert str(game.canvas.cget("bg")) == p.surface
+    assert entry_texts(game) == ["New game…", "Continue", "Save", "Quit", "Ctrl+Q"]
+    fills = {
+        game.canvas.itemcget(i, "text"): game.canvas.itemcget(i, "fill")
+        for i in game.canvas.find_all()
+        if game.canvas.type(i) == "text"
+    }
+    assert fills["Save"] == p.dim and fills["Quit"] == p.text and fills["Ctrl+Q"] == p.dim
+    # popup sits just below its label
+    lab = m.labels["Game"]
+    assert game.top.winfo_rooty() == lab.winfo_rooty() + lab.winfo_height()
+    m.close()
+    assert not game.posted and not app.menu_open and m.current is None
+
+
+def test_view_menu_draws_check_marks(app):
+    view = app.menu.menus["View"]
+    app.menu.open("View")
+    app.root.update()
+    lines = [i for i in view.canvas.find_all() if view.canvas.type(i) == "line"]
+    assert len(lines) == 1  # only "Pause when inactive" is on by default
+    app.menu.close()
+
+
+def test_opening_a_menu_pauses_the_sim_and_closing_resumes(app):
     app.menu.open("Game")
-    assert seen == [True] and app.menu_open is False
+    assert app.menu_open
+    pump(app, 2)
+    assert app.menu_open  # not modal: the loop keeps running with the sim paused
+    app.menu.close()
+    assert app.menu_open is False
 
 
-def test_switching_menus_while_open(app, monkeypatch):
-    shown = []
+def test_hover_switches_menus_while_open(app):
+    m = app.menu
+    m.open("Game")
+    m._hover("View", True)
+    assert m.current == "View" and m.menus["View"].posted and not m.menus["Game"].posted
+    m._hover("Help", False)  # leaving a label doesn't close the menu
+    assert m.current == "View"
+    m.close()
+    m._hover("Help", True)  # with no menu open, hovering only highlights
+    assert m.current is None
 
-    def popup(name):
-        def fn(x, y):
-            shown.append(name)
-            if name == "Game":
-                app.menu.open("View")  # hover over View while Game is up
 
-        return fn
+def test_click_toggles_and_click_outside_closes(app):
+    m = app.menu
+    m._click("Help")
+    assert m.current == "Help"
+    m._click("Help")
+    assert m.current is None
+    m.open("View")
+    m.click_outside(m.menus["View"].canvas)  # inside the popup: stays open
+    assert m.current == "View"
+    m.click_outside(app.canvas)
+    assert m.current is None
 
-    for n, menu in app.menu.menus.items():
-        monkeypatch.setattr(menu, "tk_popup", popup(n))
-        monkeypatch.setattr(menu, "unpost", lambda: None)
-    app.menu.open("Game")
-    assert shown == ["Game", "View"] and app.menu.current is None
+
+def test_keyboard_navigation(app, monkeypatch):
+    m = app.menu
+    ran = []
+    for key in ("new", "continue", "quit"):
+        app.commands[key] = lambda k=key: ran.append(k)
+    m.open("Game", keyboard=True)
+    game = m.menus["Game"]
+    assert game.active == 0  # New game
+    assert m.handle_key("Down") and game.active == 1  # Continue
+    assert m.handle_key("Down") and game.active == 4  # skips disabled Save and the separator
+    assert m.handle_key("Down") and game.active == 0  # wraps
+    assert m.handle_key("Up") and game.active == 4
+    assert m.handle_key("Right") and m.current == "View"
+    assert m.menus["View"].active == 0
+    assert m.handle_key("Left") and m.current == "Game"
+    assert m.handle_key("Left") and m.current == "Help"  # wraps
+    assert m.handle_key("Escape") and m.current is None
+    m.open("Game", keyboard=True)
+    m.handle_key("Up")  # Quit
+    assert m.handle_key("Return") and ran == ["quit"] and m.current is None
+
+
+def test_menu_keys_do_not_reach_the_game(app):
+    from tacet.input import Action
+
+    app.menu.open("Game", keyboard=True)
+    app.input.drain_presses()
+    app._on_key_press(argparse.Namespace(keysym="Down", state=0))
+    assert app.input.drain_presses() == []
+    app._on_key_press(argparse.Namespace(keysym="p", state=0))  # other keys close, then act
+    assert app.menu.current is None
+    assert Action.PAUSE in app.input.drain_presses()
+
+
+def test_invoking_a_view_toggle_redraws_and_saves(app, tmp_path):
+    from tacet import settings
+
+    m = app.menu
+    m.open("View", keyboard=True)
+    m.handle_key("Down")  # Reduced motion
+    m.handle_key("Return")
+    assert settings.load(tmp_path).reduced_motion is True
+    assert m.current is None
 
 
 def test_alt_alone_opens_game_and_alt_letter_opens_menu(app, monkeypatch):
@@ -252,17 +340,32 @@ def test_alt_alone_opens_game_and_alt_letter_opens_menu(app, monkeypatch):
 
     m = app.menu
     opened = []
-    monkeypatch.setattr(m, "open", lambda n: opened.append(n))
+    monkeypatch.setattr(m, "open", lambda n, keyboard=False: opened.append((n, keyboard)))
     m._alt_down(None)
     assert m._alt_up(None) == "break"  # Alt pressed and released alone
     m._alt_down(None)
     m._other_key(NS(keysym="x"))  # Alt+X is not a menu: nothing on release
     assert m._alt_up(None) is None
-    assert opened == ["Game"]
-    assert m._alt_key("Help") == "break" and opened[-1] == "Help"
+    assert opened == [("Game", True)]
+    assert m._alt_key("Help") == "break" and opened[-1] == ("Help", True)
     bound = app.root.bind()
     for seq in ("<Alt-Key-g>", "<Alt-Key-v>", "<Alt-Key-h>", "<KeyRelease-Alt_L>"):
         assert seq in bound
+
+
+def test_alt_alone_closes_an_open_menu(app):
+    m = app.menu
+    m.open("View")
+    m._alt_down(None)
+    m._alt_up(None)
+    assert m.current is None
+
+
+def test_focus_loss_closes_the_menu(app, monkeypatch):
+    app.menu.open("Game")
+    monkeypatch.setattr(app.root, "focus_displayof", lambda: None)
+    app._check_deactivated()
+    assert app.menu.current is None and app.paused  # auto-pause on by default
 
 
 def test_messages_show_on_the_status_line(app):

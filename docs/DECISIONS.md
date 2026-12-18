@@ -193,3 +193,25 @@ paired.
 **Consequences.** Frame pacing follows the 33 ms tick. Power use rises slightly while
 the game is running, and not at all while it is paused or minimized behind the pause
 card. No-op off Windows. Re-measured at 100%: 30.1 fps, p95 33.9 ms (W12 passes).
+
+---
+
+## ADR-013: Self-drawn popup menus instead of `tk.Menu`
+
+**Context.** In the M0.13 Windows pass (W4), the `tk.Menu` popups had dark items but a
+thick light frame drawn by Windows. Neither the `tk.Menu` options nor the uxtheme
+dark-mode call (WINDOWS_INTEGRATION §4) changed it. This is a personal app, so native
+menu accessibility (screen readers) is not a requirement.
+
+**Decision.** `ui/popup.py` draws each dropdown itself: a borderless `Toplevel`
+(`overrideredirect`) holding one `Canvas`, styled after VS Code's dark menus, with
+palette colors only. Menus are no longer modal. `app.menu_open` pauses the sim while one
+is up, the app passes key presses to the open menu first, and a click outside, a
+window move or a focus loss closes it. The `PopupMenu` API keeps the `tk.Menu` methods
+the strip used (`add_command`, `add_checkbutton`, `add_separator`, `entryconfigure`,
+`invoke`, …).
+
+**Consequences.** The menus look the same on every platform and are covered by
+headless-display Tk tests. We lose native menu behavior: no drop shadow, no
+screen-reader support, and no automatic repositioning at the screen edge.
+Keyboard navigation (↑/↓, ←/→, Enter, Esc, Alt) is implemented by us.

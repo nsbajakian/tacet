@@ -74,21 +74,6 @@ def saturation(color: str) -> float:
     return (mx - mn) / (1 - abs(2 * light - 1))
 
 
-def menu_colors(p: Palette = PALETTE) -> dict[str, str | int]:
-    """Options for `tk.Menu` (UI_STYLE §2)."""
-    return {
-        "bg": p.surface,
-        "fg": p.text,
-        "activebackground": p.line,
-        "activeforeground": p.text,
-        "disabledforeground": p.dim,
-        "selectcolor": p.text,
-        "relief": "flat",
-        "borderwidth": 0,
-        "activeborderwidth": 0,
-    }
-
-
 # Typography (UI_STYLE §3): (family candidates in order, size) per platform.
 _MONO = {
     "win32": (("Cascadia Mono", "Consolas", "Courier New"), 9),

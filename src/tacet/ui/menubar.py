@@ -3,11 +3,10 @@
 import tkinter as tk
 from typing import Any
 
-from tacet import theme
 from tacet.layout import MENU_H
+from tacet.ui.popup import PopupMenu
 
 PAD = 8  # px at S = 1
-POLL_MS = 40
 MENU_NAMES = ("Game", "View", "Help")
 # (settings field, label)
 VIEW_TOGGLES = (
@@ -19,10 +18,13 @@ VIEW_TOGGLES = (
 
 
 class MenuStrip(tk.Frame):
-    """The strip is a 20 px Frame of Labels; each opens a `tk.Menu` just below it.
+    """The strip is a 20 px Frame of Labels; each opens a self-drawn `PopupMenu` below it.
+
+    Menus are not modal: the Tk loop keeps running, `app.menu_open` pauses the sim while
+    one is up, and the app sends key presses here first (`handle_key`).
 
     `app` supplies `palette`, `S`, `font_menu`, `settings`, `commands`, `set_setting()`,
-    `menu_open` (the sim is paused while a menu is up) and `can_save()`.
+    `menu_open` and `can_save()`.
     """
 
     def __init__(self, parent: tk.Misc, app: Any) -> None:
@@ -31,12 +33,9 @@ class MenuStrip(tk.Frame):
         self.pack_propagate(False)
         self.app = app
         self.current: str | None = None
-        self._busy = False
-        self._pending: str | None = None
-        self._poll: str | None = None
         self._alt_pending = False
         self.labels: dict[str, tk.Label] = {}
-        self.menus: dict[str, tk.Menu] = {}
+        self.menus: dict[str, PopupMenu] = {}
         self._vars: dict[str, tk.BooleanVar] = {}
         self._game_items: dict[str, int] = {}
         pad = round(PAD * s)
@@ -48,7 +47,7 @@ class MenuStrip(tk.Frame):
             lab.pack(side="left", fill="y")
             lab.bind("<Enter>", lambda _e, n=name: self._hover(n, True))
             lab.bind("<Leave>", lambda _e, n=name: self._hover(n, False))
-            lab.bind("<Button-1>", lambda _e, n=name: self.open(n))
+            lab.bind("<Button-1>", lambda _e, n=name: self._click(n))
             self.labels[name] = lab
         self.context = tk.Label(
             self, text="", bg=p.surface, fg=p.dim, font=app.font_menu, padx=pad, pady=0, bd=0
@@ -59,12 +58,14 @@ class MenuStrip(tk.Frame):
 
     # -- menus -------------------------------------------------------------------------
 
-    def _new_menu(self, **kw: Any) -> tk.Menu:
-        opts = theme.menu_colors(self.app.palette)
-        return tk.Menu(self, tearoff=0, font=self.app.font_menu, **opts, **kw)
+    def _new_menu(self) -> PopupMenu:
+        a = self.app
+        return PopupMenu(
+            self, a.palette, a.font_menu, a.S, on_close=self._closed, on_key=self.handle_key
+        )
 
     def _build_menus(self) -> None:
-        game = self._new_menu(postcommand=self._refresh_game)
+        game = self._new_menu()
         for key, label in (("new", "New game…"), ("continue", "Continue"), ("save", "Save")):
             game.add_command(label=label, command=lambda k=key: self._run(k))
             self._game_items[key] = game.index("end")
@@ -114,9 +115,17 @@ class MenuStrip(tk.Frame):
     # -- opening and closing -------------------------------------------------------------
 
     def _hover(self, name: str, inside: bool) -> None:
-        if self.current != name:
+        if inside and self.current and name != self.current:
+            self.open(name)  # hovering another label while a menu is open switches to it
+        elif self.current != name:
             p = self.app.palette
             self.labels[name].configure(bg=p.line if inside else p.surface)
+
+    def _click(self, name: str) -> None:
+        if self.current == name:
+            self.close()
+        else:
+            self.open(name)
 
     def _mark_open(self, name: str | None) -> None:
         p = self.app.palette
@@ -124,58 +133,54 @@ class MenuStrip(tk.Frame):
         for n, lab in self.labels.items():
             lab.configure(bg=p.line if n == name else p.surface)
 
-    def open(self, name: str) -> None:
-        """Open a menu. Called while one is up, it switches menus instead."""
-        if self._busy:
-            if name != self.current:
-                self._pending = name
-                self.close()
-            return
-        self._busy = True
-        self.app.menu_open = True
-        try:
-            nxt: str | None = name
-            while nxt:
-                self._pending = None
-                self._show(nxt)
-                nxt = self._pending
-        finally:
-            self._busy = False
-            self._mark_open(None)
-            self.app.menu_open = False
-
-    def _show(self, name: str) -> None:
-        lab, menu = self.labels[name], self.menus[name]
+    def open(self, name: str, keyboard: bool = False) -> None:
+        """Open a menu below its label, replacing any open one."""
+        if self.current:
+            self.close()
+        if name == "Game":
+            self._refresh_game()
+        lab = self.labels[name]
         self._mark_open(name)
+        self.app.menu_open = True
         x, y = lab.winfo_rootx(), lab.winfo_rooty() + lab.winfo_height()
-        self._poll = self.after(POLL_MS, self._check_hover)
-        try:
-            menu.tk_popup(x, y)  # modal on Windows and macOS: returns when it closes
-        finally:
-            menu.grab_release()
-            if self._poll:
-                self.after_cancel(self._poll)
-                self._poll = None
+        self.menus[name].post(x, y, keyboard=keyboard)
 
     def close(self) -> None:
         if self.current:
-            self.menus[self.current].unpost()
+            self.menus[self.current].unpost()  # calls _closed
 
-    def _check_hover(self) -> None:
-        """Hovering another label while a menu is open switches to that menu."""
-        self._poll = None
+    def _closed(self) -> None:
+        self._mark_open(None)
+        self.app.menu_open = False
         try:
-            under = self.winfo_containing(*self.winfo_pointerxy())
-        except KeyError, tk.TclError:
-            under = None
-        for name, lab in self.labels.items():
-            if under is lab and name != self.current:
-                self.open(name)
-                return
-        if self.current:
-            self._poll = self.after(POLL_MS, self._check_hover)
+            self.winfo_toplevel().focus_set()
+        except tk.TclError:
+            pass
+
+    def click_outside(self, widget: Any) -> None:
+        """A click anywhere that isn't the open menu or the strip closes the menu."""
+        if not self.current:
+            return
+        if self.menus[self.current].contains(widget) or widget in self.labels.values():
+            return
+        self.close()
 
     # -- keyboard --------------------------------------------------------------------------
+
+    def handle_key(self, keysym: str) -> bool:
+        """Keys while a menu is open. True if used; other keys close the menu first."""
+        if not self.current:
+            return False
+        if keysym in ("Left", "Right"):
+            i = MENU_NAMES.index(self.current) + (1 if keysym == "Right" else -1)
+            self.open(MENU_NAMES[i % len(MENU_NAMES)], keyboard=True)
+            return True
+        if keysym in ("Alt_L", "Alt_R"):
+            return True  # handled on release
+        if self.menus[self.current].handle_key(keysym):
+            return True
+        self.close()
+        return False
 
     def _bind_keys(self) -> None:
         top = self.winfo_toplevel()
@@ -190,11 +195,16 @@ class MenuStrip(tk.Frame):
         top.bind("<KeyRelease-Alt_L>", self._alt_up, add="+")
         top.bind("<KeyRelease-Alt_R>", self._alt_up, add="+")
         top.bind("<KeyPress>", self._other_key, add="+")
-        top.bind("<Escape>", lambda _e: self.close(), add="+")
+        top.bind_all("<ButtonPress>", lambda e: self.click_outside(e.widget), add="+")
+        top.bind("<Configure>", lambda e: self._moved(e, top), add="+")
+
+    def _moved(self, e: tk.Event, top: tk.Misc) -> None:
+        if e.widget is top:  # the window moved or changed size: the menu would float
+            self.close()
 
     def _alt_key(self, name: str) -> str:
         self._alt_pending = False
-        self.open(name)
+        self.open(name, keyboard=True)
         return "break"  # keep the Windows system menu from opening
 
     def _alt_down(self, _e: tk.Event) -> None:
@@ -205,8 +215,11 @@ class MenuStrip(tk.Frame):
             self._alt_pending = False
 
     def _alt_up(self, _e: tk.Event) -> str | None:
-        if self._alt_pending:  # Alt pressed and released alone: open Game
+        if self._alt_pending:  # Alt pressed and released alone: toggle the Game menu
             self._alt_pending = False
-            self.open("Game")
+            if self.current:
+                self.close()
+            else:
+                self.open("Game", keyboard=True)
             return "break"
         return None

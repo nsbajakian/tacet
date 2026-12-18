@@ -45,18 +45,14 @@ tokens must be ≤ 30% (HSL).
 | Missile | `danger` |
 | Canister | `dim` |
 
-**Menu colors** (`tk.Menu`):
+**Menu colors** (self-drawn popups, `ui/popup.py`, ADR-013):
 
-| Option | Token |
+| Part | Token |
 |---|---|
-| `bg` | `surface` |
-| `fg` | `text` |
-| `activebackground` | `line` |
-| `activeforeground` | `text` |
-| `disabledforeground` | `dim` |
-| `selectcolor` (check marks) | `text` |
-
-Set `relief="flat"`, `borderwidth=0` and `activeborderwidth=0`.
+| Background | `surface` |
+| 1 px border, hover row, separators | `line` |
+| Item text, check marks | `text` |
+| Shortcuts, disabled items | `dim` |
 
 ## 3. Typography
 
@@ -232,14 +228,21 @@ focus-loss pause both use this card, so taskbar and Alt-Tab previews look blank.
 
 - A 20 px `Frame` (`bg=surface`) holding `Label`s with 8 px padding: **Game**, **View**,
   **Help**. A right-aligned context label (`dim`) shows `System · Day N`.
-- Hovering a label sets its background to `line`. Clicking it opens a `tk.Menu` with
-  `tk_popup` just below the label. While a menu is open, hovering another label switches
+- Hovering a label sets its background to `line`. Clicking it opens a self-drawn popup
+  (`ui/popup.py`, ADR-013) just below the label; clicking the label again, clicking
+  anywhere else, moving the window or switching apps closes it. The popup is a
+  borderless window styled like VS Code's dark menus: 1 px border, 4 px top and bottom
+  padding, a 26 px check column, the shortcut right-aligned in `dim`, and a full-width
+  hover row. While a menu is open, hovering another label switches
   to that menu.
 - Keyboard:
   - Alt alone opens Game.
   - Alt+G, Alt+V and Alt+H open their menus. Handle these on `<Alt-KeyPress-g>` etc.,
     and return `"break"` so the Windows system menu doesn't open.
-  - Esc closes a menu.
+  - Esc closes a menu, and so does Alt alone while one is open.
+  - Menus opened from the keyboard highlight their first item. ↑/↓ move (skipping
+    disabled items), ←/→ switch menus, Enter or Space runs the item. Other keys close
+    the menu and then act as usual.
 - Opening a menu pauses the simulation, and closing it resumes.
 
 | Menu | Items |

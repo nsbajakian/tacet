@@ -123,9 +123,10 @@ def enable_dark_menus() -> bool:
         return False
 ```
 
-This affects only popup chrome (border and shadow). Item colors come from the `tk.Menu`
-options (`bg`, `fg`, `activebackground`, `activeforeground`, `disabledforeground`), which
-Tk applies itself on Windows. This step can be dropped if it ever misbehaves.
+This affects only native popup chrome (border and shadow). Since ADR-013 the menu strip
+no longer uses native `tk.Menu` popups (Windows drew a thick light frame around them
+that this call didn't change, M0.13 W4), so the call only affects any remaining native
+chrome. It can be dropped if it ever misbehaves.
 
 ## 5. Fitting the outer window to 400×400
 
