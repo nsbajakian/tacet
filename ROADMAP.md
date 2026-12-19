@@ -80,7 +80,7 @@ quiet key hides it, title screen visible.
 | M2.2 | Flight model: rate ramping, throttle, max values per class, periodic orthonormalize | M | `sim/flight.py`, `tests/test_flight.py` | Ramp and clamp tests |
 | M2.3 | `Space` setup for a test system: planet, sun, station (rotating), arrival placement (GAME_DESIGN §3) | M | `sim/space.py` | Positions match the spec for a fixed seed |
 | M2.4 | Scenery: stars (streaks, reduced motion), planet outline + equator, sun | M | `render/scenery.py` | Looks right in flight; reduced motion stops streaks |
-| M2.5 | Flight screen: camera from player, front/rear view, crosshair, laser-beam placeholder | M | `screens/flight.py` | Fly with arrow keys and W/S; V toggles rear |
+| M2.5 | Flight screen: camera from player, front/rear view, crosshair, laser-beam placeholder | M | `screens/flight.py` | Fly with W/S pitch, A/D yaw, Q/E roll, ↑/↓ throttle; V toggles rear |
 | M2.6 | Dashboard: bars, readouts, flags, radar with stalks and role colors, compass | L | `ui/hud.py`, radar math unit-tested | Radar and compass agree with the viewport in all directions |
 | M2.7 | Time-skip drive + mass lock rules + messages | S | `sim/space.py` | Engages and disengages per the rules; tests |
 | M2.8 | Collisions: planet (death placeholder message), sun heat, station hull bump | M | `sim/space.py`, `sim/docking.py` (hull part) | Tests for each |
